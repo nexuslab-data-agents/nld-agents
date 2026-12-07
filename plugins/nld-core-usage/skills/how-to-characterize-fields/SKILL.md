@@ -62,6 +62,8 @@ names, §4 **common characterisations**). For naming-prefix conventions, see the
   `nld structure audit render` output, which only reformats the audit YAML.) If no
   audit exists, profile the structure first with the `how-to-profile-a-structure`
   skill, or proceed on the rules + current state alone and **say so** in the report.
+  **Seeds have no audit** (structures loaded by a `SeedFlowTask`): read the
+  committed CSV in the `seeds/` folder as the data profile instead.
 
 ---
 
@@ -251,8 +253,9 @@ Rules for the report:
    fields are in scope.
 3. **Load the data profile**:
    `nld structure audit info --name <audit> --namespace <ns>`, and read any
-   agent-authored analysis markdown next to the audit for extra context. If no
-   audit exists, offer to run `how-to-profile-a-structure` first, or continue
+   agent-authored analysis markdown next to the audit for extra context. For a
+   seed, read its committed CSV instead and never offer to audit it. Otherwise, if
+   no audit exists, offer to run `how-to-profile-a-structure` first, or continue
    without it and flag every proposal as evidence-light.
 4. **For each own field**, apply the decision framework (rule → data profile →
    link wiring → common set → challenge → single-per-structure check), producing

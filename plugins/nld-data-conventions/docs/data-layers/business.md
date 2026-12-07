@@ -220,6 +220,7 @@ in one of three shapes:
 - **Curated master data** — e.g. a manually-maintained unit-of-measure list.
 - **Seeds carrying a fixed referential** — small, versioned-in-git reference
   data that no source system provides (e.g. a canonical genre mapping seed).
+  Excluded from structure audits: the committed CSV already shows the content.
 - **Calculation parametrization** — thresholds, rates and mapping values that
   drive flow logic (e.g. `P_CUS_TENANT_DATA_RANGE`).
 
