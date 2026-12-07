@@ -17,14 +17,14 @@ The refinement always reads from a **raw latest view** (`v_raw_*_latest`), which
 A **refined table** with:
 - Semantic column names using standard prefixes
 - Proper SQL data types (not raw strings)
-- A primary key matching the business key of the raw source
+- A `primary_key` and a `business_key`, both on the business key of the raw source
 - Tracking timestamps via the `refined_standard_tracking` template
 
 ## Field Naming Conventions
 
 All refined fields use semantic prefixes. See [Column Convention](../field/field-naming-convention.md) for the full reference.
 
-Summary of prefixes: `cd_` (code), `ds_` (description), `dt_` (date), `ts_` (timestamp), `fl_` (flag/boolean), `nb_` (number), `yr_` (year), `id_` (identifier), `num_` (numeric).
+Summary of prefixes: `cd_` (code), `ds_` (description), `dt_` (date), `ts_` (timestamp), `fl_` (flag/boolean), `nb_` (number), `yr_` (year), `id_` (numeric identifier), `num_` (numeric), `amt_` (monetary amount), `val_` (score or rating).
 
 ### Dual Field Pattern
 

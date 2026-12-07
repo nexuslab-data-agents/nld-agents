@@ -18,6 +18,31 @@ working until it is removed in a future release; rename the `characterisation:`
 value when you touch the file. The characterisation `name:` (e.g.
 `<structure_name>__functional_key`) can stay as is: no DDL is derived from it.
 
+## Every Table Declares Both Keys
+
+Every `raw_*`, `refined_*` and business **table** declares a
+`business_key` **and** a `primary_key`, even when both list the same fields:
+
+- The `business_key` says what identifies the entity.
+- The `primary_key` says which constraint the table enforces and drives UPSERT.
+
+On `refined_*` and business tables the two list the same fields; on `raw_*`
+tables the primary key adds `ts_src_extracted_at` (next section). A
+structure deploy creates no constraint or index for a `business_key`, so adding it
+to an existing table changes no data and no DDL.
+
+```yaml
+characterisations:
+- name: refined_<domain>_<entity>__business_key
+  characterisation: business_key
+  linked_fields:
+  - <business key field(s)>
+- name: pk_refined_<domain>_<entity>
+  characterisation: primary_key
+  linked_fields:
+  - <business key field(s)>
+```
+
 ## Raw Layer Primary Key Rule
 
 Every `raw_*` table's `primary_key` MUST be the business key fields **plus
