@@ -43,6 +43,23 @@ user-invocable: true
 For the entity internals (models, fields, namespace resolution, registry
 accessors), see the `guide-structure-audit` skill.
 
+### Do not audit seeds
+
+A **seed** is a structure loaded by a `nld.flow.seed.SeedFlowTask` flow from a CSV
+committed in the project's `seeds/` folder (`seeds/<ns path>/<structure>.csv`, or
+`<folder path>/seeds/<structure>.csv` in a namespace folder). The committed CSV
+already shows the full content of the table, and its git history shows every
+change: an audit would only repeat it.
+
+- Do not run `nld structure audit run` on a seed, and do not author an audit for
+  it by hand. The command does not detect seeds: check the producing flow's
+  `task` first. The structure's name does not tell (a seed can be `refined_*` or
+  `p_*`).
+- When reviewing which structures lack an audit, leave seeds out. Do not report
+  their column names or their data (few rows, constant columns) as audit findings
+  either.
+- A structure that **reads** a seed is not a seed: audit it as usual.
+
 ---
 
 ## Prerequisites
@@ -228,7 +245,8 @@ nld structure audit render  --name <audit> [--namespace <ns>] [--stdout]
 ### SQL connector (preferred)
 
 1. **Confirm the structure exists**
-   (`nld structure info --name <s> --namespace <ns>`).
+   (`nld structure info --name <s> --namespace <ns>`) and is not a seed (see "Do
+   not audit seeds").
 2. **Run the audit**:
    `nld structure audit run --name <s> --namespace <ns>` (add `--sample <N>` for a
    large table, `--environment <env>` for non-`prd`, `--force` to overwrite). This
@@ -242,7 +260,8 @@ nld structure audit render  --name <audit> [--namespace <ns>] [--stdout]
 ### Non-SQL connector (manual)
 
 1. **Confirm the structure exists**
-   (`nld structure info --name <s> --namespace <ns>`).
+   (`nld structure info --name <s> --namespace <ns>`) and is not a seed (see "Do
+   not audit seeds").
 2. **Measure** the structure's columns elsewhere (row count, non-null coverage,
    distinct counts, min/max, value distributions for low-cardinality columns).
 3. **Author the audit** at `assets/audits/structure/<ns>/<structure>.yml`

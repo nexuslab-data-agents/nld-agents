@@ -36,6 +36,10 @@ listing carrying coverage and the column's value distribution. Field-selection
 decisions — which columns to keep in a downstream layer and why — are an agent
 judgement, **not** a measurement, and are deliberately excluded from the entity.
 
+**Seeds are not audited.** The content of a structure loaded by a `SeedFlowTask`
+is the CSV committed in the project's `seeds/` folder, so an audit would only
+repeat it. See `how-to-profile-a-structure` → "Do not audit seeds".
+
 ## Models
 
 Defined in `nld/structure/audit/`.
