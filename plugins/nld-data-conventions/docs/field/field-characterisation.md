@@ -2,12 +2,12 @@
 
 ## Overview
 
-Field characterisations are metadata annotations applied at the **column level** in field template YAML files. They serve two purposes:
+Field characterisations are metadata annotations applied at the **column level**, in field templates or in structure files. They serve two purposes:
 
 1. **Semantic tagging** — identify the role of a field (e.g., insertion timestamp, deletion flag, DLT identifier)
 2. **Framework behavior control** — drive UPSERT behavior (exclude fields from match or update)
 
-Field characterisations are **never** applied directly in structure files. They are always defined inside field templates, which are then included via structure templates.
+**Technical** characterisations (record tracking, dlt, ingestion, UPSERT control) are defined inside field templates, which are then included via structure templates: never repeat them in a structure file. **Business** characterisations (`references`, `free_text`, `url`, `amount_in_cur`, …) are declared on the field itself in the structure file.
 
 ## Field Characterisations Reference
 

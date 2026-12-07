@@ -2,7 +2,7 @@
 name: guide-field-conventions
 description: >
   NLD data conventions for fields — column naming prefixes (cd_, ds_, dt_, ts_,
-  fl_, nb_, yr_, id_, num_) and field characterisations (record lifecycle tracking,
+  fl_, nb_, yr_, id_, num_, amt_, val_) and field characterisations (record lifecycle tracking,
   logical deletion, source tracking, UPSERT behavior control).
 user-invocable: false
 ---
@@ -32,13 +32,15 @@ Activate this guide when the agent is:
 
 **Column naming** — all columns use semantic prefixes:
 - `cd_` (code), `ds_` (description/string), `dt_` (date), `ts_` (timestamp)
-- `fl_` (flag/boolean), `nb_` (number/count), `yr_` (year), `id_` (identifier), `num_` (numeric)
-- **`id_` vs `cd_`**: a field is never both. `id_<entity>` = a unique identifier (own id or a foreign key to another id), native type, no trailing `_id`, no `cd_` prefix. `cd_<x>` = a code/slug/category, always VARCHAR. `cd_<x>_id` is invalid — use `id_<x>` (identifier) or `cd_<x>` (code). In a referential the composite key is a code (`cd_genre = 'igdb-31'`) and each source id is `id_igdb_genre`, never `cd_igdb_genre_id`.
+- `fl_` (flag/boolean), `nb_` (number/count), `yr_` (year), `id_` (numeric identifier), `num_` (numeric)
+- `amt_` (monetary amount), `val_` (score or rating)
+- **`id_` vs `cd_`**: a field is never both. `id_<entity>` = a purely technical identifier, always numeric. `cd_<x>` = an identifier or code held as a string, readable by a human or technical (slug, category, UUID, postal code). Neither takes an `_id` suffix: `cd_<x>_id` and `id_<x>_id` are invalid. In a referential the composite key is a code (`cd_genre = 'igdb-31'`) and each numeric source id is `id_igdb_genre`.
+- **Arrays**: element prefix + plural name (`id_genres` for numeric ids, `cd_genres` for string codes)
 - Source/Landing/Raw layers keep original source names (no prefix, no translation)
 - Refined layer is the translation boundary — all names in English with prefixes
 - Source timestamps must map to template fields (`ts_src_inserted_at`, `ts_src_updated_at`), never custom columns
 
-**Field characterisations** — metadata annotations on field templates:
+**Field characterisations** — technical ones live in field templates, business ones (`references`, `free_text`, `url`, …) on the field in the structure file:
 - Record lifecycle: `rec_insert_tst`, `rec_insert_by`, `rec_last_update_tst`, `rec_last_update_by`
   (the framework never fills the two `_by` columns, but it keeps `rec_insert_by`
   out of the UPSERT `UPDATE SET`)

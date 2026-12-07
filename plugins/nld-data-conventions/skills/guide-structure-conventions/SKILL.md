@@ -44,6 +44,8 @@ Activate this guide when the agent is:
 - Business key must always be the first field in the `fields:` section
 - Applies to `raw_*`, `v_raw_*_latest`, `refined_*`, business, and consumer structures
 - Does NOT apply to externally-managed structures (`source_*`, `landing_*`, `raw_json_*`)
+- Every raw, refined and business table declares both a `business_key` and a
+  `primary_key`, even when they list the same fields
 - On `raw_*` tables the `primary_key` is always the business key fields +
   `ts_src_extracted_at` (the raw layer keeps one record per extraction, so the
   business key alone is not unique; `ts_src_extracted_at` is

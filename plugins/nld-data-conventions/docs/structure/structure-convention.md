@@ -13,7 +13,7 @@ They do **not** apply to externally-managed structures where the schema is deter
 
 ### Rule: Business key first
 
-The business key (primary key / business identifier) must always be the **first field** in the `fields:` section of the structure YAML.
+The business key (primary key / business identifier) must always be the **first field** in the `fields:` section of the structure YAML. When the key has several fields, they all come first, in key order.
 
 This ensures:
 - Consistent field ordering across all structures
@@ -63,7 +63,8 @@ On `raw_*` tables the primary key is always the **business key fields +
 so the business key alone is not unique. `ts_src_extracted_at` carries
 `exclude_from_upsert_match`, so UPSERT conflict matching still happens on the
 business key alone. On `refined_*` and downstream tables (one record per
-entity), the business key and primary key point to the **same field(s)**.
+entity), the business key and primary key point to the **same field(s)**, and
+both are still declared: a primary key alone is not enough.
 
 ### Choosing the Business Key
 
