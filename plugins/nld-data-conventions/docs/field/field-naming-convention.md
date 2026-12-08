@@ -13,11 +13,11 @@ All columns in the refined, business, and consumer layers follow a semantic pref
 | `dt_` | Date | DATE | Date-only values (no time component) | `dt_creation`, `dt_last_modification` |
 | `ts_` | Timestamp | TIMESTAMP / TIMESTAMP WITH TIME ZONE | Date+time values | `ts_published_at`, `ts_last_login` |
 | `fl_` | Flag / boolean | BOOLEAN | Boolean flags, yes/no indicators | `fl_is_active`, `fl_has_offices`, `fl_deleted` |
-| `nb_` | Number / count | INTEGER | Counts, quantities, whole numbers | `nb_employees`, `nb_jobs`, `nb_offices` |
+| `nb_` | Count | INTEGER | Counts, quantities, whole numbers | `nb_employees`, `nb_jobs`, `nb_offices` |
 | `yr_` | Year | INTEGER | Year-only values | `yr_creation`, `yr_category` |
 | `id_` | Identifier | INTEGER / BIGINT | A purely **technical, numeric** identifier that means nothing to a human: a record's own id, or a foreign key to another record's id. Never a string. Named `id_<entity>` with **no** trailing `_id` and **no** `cd_` prefix | `id_igdb_platform`, `id_company`, `id_sector` |
-| `num_` | Numeric value | NUMERIC | Decimal measures with no more specific prefix: coordinates, percentages, surfaces, durations | `num_latitude`, `num_longitude`, `num_parity_men` |
-| `amt_` | Amount | NUMERIC / BIGINT | Monetary amounts. Put the currency in the name when it is fixed; otherwise pair the field with a currency code field | `amt_property_value_eur`, `amt_yearly_revenue_eur` |
+| `num_` | Number | NUMERIC | Decimal measures with no more specific prefix (coordinates, percentages, surfaces, durations), and what is called a number without being a count or an identifier (street number) | `num_latitude`, `num_parity_men`, `num_street` |
+| `amt_` | Amount | NUMERIC / BIGINT | Monetary amounts. Put the currency in the name when it is fixed; otherwise pair the field with a currency code field | `amt_yearly_revenue_eur`, `amt_property_per_m2_eur` |
 | `val_` | Value | INTEGER / NUMERIC | Scores and ratings: a value on a scale, not a count and not an amount | `val_metacritic_score`, `val_review_score` |
 
 ## Technical Tracking Prefixes
@@ -97,6 +97,32 @@ In the refinement SQL, override the template defaults by selecting the source ti
 5. **Avoid abbreviations** unless widely understood (`tst` for timestamp, `src` for source)
 6. **Prefix determines the type** - a `cd_` field must always be CHARACTER VARYING, an `id_` field must always be numeric, a `fl_` must always be BOOLEAN
 7. **`id_` vs `cd_`** - a field is *never* both. See the rule below.
+8. **The full word of a prefix only goes with that prefix** - `cd_postal_code` is valid, `cd_street_number` is not. See the rule below.
+
+### Full word of a prefix
+
+Each prefix stands for a word. That word may appear in a column name only when the
+column has that prefix:
+
+| Word | Prefix | Invalid | Use instead |
+|---|---|---|---|
+| code | `cd_` | `ds_country_code` | `cd_country` for the code, `ds_country` for the name |
+| number | `num_` | `cd_street_number` | `num_street` |
+| count | `nb_` | `num_rating_count` | `nb_rating_count` |
+| amount | `amt_` | `num_invoice_amount` | `amt_invoice_eur` |
+| value | `val_` | `amt_property_value_eur` | `amt_property_eur` |
+| date | `dt_` | `ts_start_date` | `ts_start` |
+| year | `yr_` | `nb_creation_year` | `yr_creation` |
+| description | `ds_` | `cd_job_description` | `ds_job_description` |
+
+The same goes for `timestamp` (`ts_`), `flag` (`fl_`) and `identifier` (`id_`).
+
+- The word is allowed with its prefix, never required: `dt_release` is as valid as
+  `dt_release_date`.
+- The `_id` suffix stays forbidden everywhere, after `id_` included.
+- When a name breaks the rule, first check which prefix the content calls for. The
+  prefix is often what is wrong, not the word.
+- The tracking columns provided by the templates keep their names.
 
 ### `id_` vs `cd_`
 
