@@ -35,7 +35,7 @@ Activate this guide when the agent is:
 - `fl_` (flag/boolean), `nb_` (count), `yr_` (year), `id_` (numeric identifier), `num_` (number)
 - `amt_` (monetary amount), `val_` (score or rating)
 - **`id_` vs `cd_`**: a field is never both. `id_<entity>` = a purely technical identifier, always numeric. `cd_<x>` = an identifier or code held as a string, readable by a human or technical (slug, category, UUID, postal code). Neither takes an `_id` suffix: `cd_<x>_id` and `id_<x>_id` are invalid. In a referential the composite key is a code (`cd_genre = 'igdb-31'`) and each numeric source id is `id_igdb_genre`.
-- **Full word of a prefix**: allowed only with that prefix. `cd_postal_code` is valid; `cd_street_number` is not (`number` goes with `num_`: `num_street`)
+- **Full word of a prefix**: allowed only with that prefix. `cd_postal_code` is valid; `cd_street_number` is not (`number` goes with `num_`: `num_street`). Exception: `ds_` is generic and may hold any word (`ds_release_date_src` is valid)
 - **Arrays**: element prefix + plural name (`id_genres` for numeric ids, `cd_genres` for string codes)
 - Source/Landing/Raw layers keep original source names (no prefix, no translation)
 - Refined layer is the translation boundary — all names in English with prefixes
