@@ -97,7 +97,7 @@ In the refinement SQL, override the template defaults by selecting the source ti
 5. **Avoid abbreviations** unless widely understood (`tst` for timestamp, `src` for source)
 6. **Prefix determines the type** - a `cd_` field must always be CHARACTER VARYING, an `id_` field must always be numeric, a `fl_` must always be BOOLEAN
 7. **`id_` vs `cd_`** - a field is *never* both. See the rule below.
-8. **The full word of a prefix only goes with that prefix** - `cd_postal_code` is valid, `cd_street_number` is not. See the rule below.
+8. **The full word of a prefix only goes with that prefix** - `cd_postal_code` is valid, `cd_street_number` is not. `ds_` is the exception: it may hold any word. See the rule below.
 
 ### Full word of a prefix
 
@@ -106,7 +106,7 @@ column has that prefix:
 
 | Word | Prefix | Invalid | Use instead |
 |---|---|---|---|
-| code | `cd_` | `ds_country_code` | `cd_country` for the code, `ds_country` for the name |
+| code | `cd_` | `num_region_code` | `cd_region` |
 | number | `num_` | `cd_street_number` | `num_street` |
 | count | `nb_` | `num_rating_count` | `nb_rating_count` |
 | amount | `amt_` | `num_invoice_amount` | `amt_invoice_eur` |
@@ -119,6 +119,9 @@ The same goes for `timestamp` (`ts_`), `flag` (`fl_`) and `identifier` (`id_`).
 
 - The word is allowed with its prefix, never required: `dt_release` is as valid as
   `dt_release_date`.
+- `ds_` is generic: a description or free string may hold the word of any prefix.
+  `ds_release_date_src`, the release date as the source prints it, is valid. The
+  content still decides the prefix: a code stays `cd_`.
 - The `_id` suffix stays forbidden everywhere, after `id_` included.
 - When a name breaks the rule, first check which prefix the content calls for. The
   prefix is often what is wrong, not the word.
