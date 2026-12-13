@@ -84,7 +84,14 @@ target refuses and names the holder (`nld deploy unlock --target
   against the live target and resolves to `CREATE` (table absent), `ALTER`
   (field/characterisation diffs), or `REBUILD` (order enforcement, or a
   default or type change the engine cannot apply in place — backup-and-swap,
-  the old table archived as `__nld_backup_<ts>`). Flows deploy in
+  the old table archived as `__nld_backup_<ts>`). On PostgreSQL a REBUILD
+  runs with the structure's post-deployment hooks in one transaction, so a
+  failure keeps the original table with its grants and policies. It is
+  refused, naming the objects, when objects the deploy cannot recreate are
+  bound to the table (views of other schemas, materialized views, policies,
+  foreign keys, functions, publications: drop them before the deploy and
+  create them after it), or when it would lose row level security the post
+  hooks do not recreate. Flows deploy in
   topological order; a failure cascade-skips its transitive dependents and
   the run ends `partial`/`failed` in `_nld_flow_deployment`.
 - Dependent views dropped by table DDL are recreated by re-executing their

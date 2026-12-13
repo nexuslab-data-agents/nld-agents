@@ -64,6 +64,17 @@ connector.execute_query(QueryWrapper(query="SELECT * FROM my_table"))
 Use `QueryWrapper` only when you need its additional features such as `name`,
 `params`, or `runtime_exception_message`.
 
+### Executed SQL is not a template
+
+A query without `params` is sent to the engine exactly as built: its text is
+never rendered as Jinja, so template syntax inside a source value, a state
+key or a catalog name (`{{`, `{%`, `{#`) stays data. Only a `QueryWrapper`
+that carries `params` is rendered, in a sandboxed Jinja environment with
+`StrictUndefined`: a parameter the template references but `params` lacks
+fails the query instead of rendering empty. Keep template syntax for the SQL
+nld code owns: a query assembled from data has no `params`, so it is never
+evaluated.
+
 ## Cross-References
 
 - For structures that connectors read/write, see the `guide-structures` skill.

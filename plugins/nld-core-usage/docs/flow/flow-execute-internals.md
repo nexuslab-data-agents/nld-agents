@@ -113,6 +113,7 @@ sequenceDiagram
     Task->>Task: self.incremental_logic<br/>(via definition resolver)
     Task->>Task: build _incremental_init_params
     Task->>Task: build FlowExecutionInfo
+    Exec->>Exec: _assign_execution_period<br/>(forced --period, else ExecutionPeriodAssigner)
 
     Exec->>Task: init_state_manager()
     Task->>SM: FlowStateManagerFactory<br/>.create_flow_state_manager()
@@ -250,6 +251,34 @@ flowchart LR
     E --> F
     F --> G[task.flow_execution_info<br/>data_load_strategy<br/>updated from resolved params]
 ```
+
+### 5.1 The execution period (before the state manager)
+
+Between constructing the task and `init_state_manager()`, the executor sets
+`FlowExecutionInfo.period_key` / `scheduled_at` — the period of its
+scheduling the execution serves (see `guide-scheduling`):
+
+- the **forced** period of `nld flow execute --period`, resolved by
+  `DataFlowExecutionTask` before any run
+  (`ExecutionPeriodAssigner.resolve_forced_periods`, refusing a key that does
+  not fit the flow's task, and a `<from>..<to>` range on a flow that is not
+  `by_target_period`);
+- else the period `ExecutionPeriodAssigner`
+  (`core/nld/flow/task/execution_period_assigner.py`) determines from the
+  active environment's scheduling, resolved once per process. It never
+  raises: an unexpected state logs `Execution period not determined, none
+  recorded: …` and the run goes on;
+- else none — the deploy's view recreation and reload and the state compute
+  pass no assigner.
+
+It runs here because the state manager takes the period as a parameter
+(`FlowStateManagerFactory` passes `scheduled_at` and `period_key`; the
+`by_target_period` rolling window ends at it). A `--period <from>..<to>`
+range makes `DataFlowExecutionTask.run` call `_execute_single_flow` once per
+period with that `forced_period`, stopping at the first failed or raising
+run; `FlowExecutionInfoWrapper.period_keys` lists the periods, and the CLI
+prints one summary row per period (Period, Status — `SUCCEEDED`, `WARNING`,
+`FAILED (<error>)` or `NOT RUN` — and Duration).
 
 ---
 

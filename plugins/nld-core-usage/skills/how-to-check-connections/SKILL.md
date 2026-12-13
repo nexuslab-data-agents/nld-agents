@@ -86,14 +86,22 @@ eval "$(nld connection export-env-var --connection-name my_postgres)"
 
 `export-env-var` resolves the connection and prints one `export`
 statement per parameter, keyed under
-`NLD__DATA_CONNECTION__<NAME>__<PARAM>` (plus a `__TYPE` entry):
+`NLD__DATA_CONNECTION__<NAME>__<PARAM>`: a `__TYPE` entry first, a
+`__CUSTOM_CONNECTOR` entry when the connection selects one, then the
+parameters in alphabetical order:
 
 ```
-export NLD__DATA_CONNECTION__MY_POSTGRES__TYPE="postgresql"
-export NLD__DATA_CONNECTION__MY_POSTGRES__HOST="db.internal"
-export NLD__DATA_CONNECTION__MY_POSTGRES__USER="app"
-export NLD__DATA_CONNECTION__MY_POSTGRES__PASSWORD="..."
+export NLD__DATA_CONNECTION__MY_POSTGRES__TYPE=postgresql
+export NLD__DATA_CONNECTION__MY_POSTGRES__HOST=db.internal
+export NLD__DATA_CONNECTION__MY_POSTGRES__PASSWORD='s3cr$t'
+export NLD__DATA_CONNECTION__MY_POSTGRES__USER=app
 ```
+
+Every value is shell-quoted (`shlex.quote`), so `eval` assigns it
+verbatim: a `$`, a backtick or a `$(...)` in a password is kept as
+written, never expanded or run. A variable name that is not a valid
+shell name (a connection or parameter name holding a `.`, for example)
+is refused before anything is printed, and the command exits non-zero.
 
 Wrap it in `eval "$(...)"` to load those variables into your current
 shell — handy when running an ad-hoc `psql`/`bq`/`snowsql` probe with

@@ -51,7 +51,19 @@ Perimeters:
   periods holding rows modified since the last successful scan, then
   replaces those periods. Catches late or corrected rows.
 - **`rolling`** — a DELTA run replaces the last `lookback_periods` periods
-  relative to the run date (yesterday for a daily flow with the defaults).
+  relative to the period the execution serves (yesterday for a daily flow
+  with the defaults). The reference instant is the run's tick
+  `scheduled_at`; else the first day of its `period_key`, taken as that date
+  in `period_timezone`; else the wall clock (a run with no period, or a
+  timestamp key). A run for a past period — `nld flow execute --period`, or a
+  run its scheduling assigns to an earlier period (a run at 00:30 of a daily
+  02:00 cron serves the previous day) — therefore rolls the window the
+  on-time run rolled. The window matches the
+  one of every instant of the period when the flow's granularity is equal to
+  or coarser than the scheduling period and aligned with it (`DAY` under a
+  daily period, ISO `WEEK` under a daily or weekly one, `MONTH` or `YEAR`
+  under a daily or monthly one); otherwise the first day of the period
+  decides.
 
 Every DELTA also retries the **pending** periods of earlier runs: failed
 ones, and discovered periods left out by `--limit`.
@@ -78,6 +90,13 @@ period · change detection = none (declared, rolling) or the scan field
 
 Period literals must match the granularity (`2026-07` for `MONTH`) or the
 run is refused with the expected format.
+
+`--period` (singular) is not one of these params: it names a period of the
+flow's *scheduling*, recorded on the execution, and only moves the `rolling`
+reference. `--period <from>..<to>` runs a `by_target_period` flow once per
+scheduling period of the range, in order, stopping at the first failure — each
+run a `DELTA`, so it suits `rolling`; a `declared` perimeter refuses its first
+run (see `how-to-execute-a-flow`).
 
 ## Write strategies
 

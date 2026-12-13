@@ -145,11 +145,15 @@ namespaces:
 environments:
   default: prd
   values:
-    prd: {}
+    prd:
+      scheduling:
+        timezone: Europe/Paris          # the zone the scheduler fires crons in
 ```
 
 `nld scheduling validate` refuses to run without an environment, so the
-`environments` block belongs in the starter even before any scheduling.
+`environments` block belongs in the starter even before any scheduling. Each
+environment that schedules flows declares the timezone its crons fire in;
+without it nld evaluates them in UTC and `validate` warns `timezone_unset`.
 
 Audit every key, set or not:
 
@@ -159,8 +163,8 @@ Audit every key, set or not:
 | `version` | recommended | Bumped with releases of the project | none |
 | `entity_path` | entities are not at the root | Directory exists; a package when flows carry Python | `.` |
 | `properties` | platform tooling reads them | Free-form strings only; the core ignores them | none |
-| `namespaces` | always in practice | See the facet checklist below | no defaults: deploying, profiling or SQL-reading a structure fails with `Namespace '<ns>' not found in structure config`, and a flow without its own `state_backend_connector` has no state backend |
-| `environments` | always (scheduling), several targets | `default` names a declared value; each `connection_profile` exists for the connections it uses | no environment |
+| `namespaces` | always in practice | See the facet checklist below | no defaults: deploying, profiling or SQL-reading a structure fails with `No structure mapping found for namespace '<ns>'`, and a flow without its own `state_backend_connector` has no state backend |
+| `environments` | always (scheduling), several targets | `default` names a declared value; each `connection_profile` exists for the connections it uses; each environment that schedules flows sets `scheduling.timezone` (an IANA name, the zone its scheduler fires crons in; `scheduling` accepts no other key) | no environment; crons evaluated in UTC |
 | `variables` | SQL hooks use `{{ var }}` | Every variable a hook references is declared, or provided as `NLD__VAR__<NAME>` | none |
 | `metadata_backend_connector` | `nld flow deploy`, change files | Names a connection; its schema exists (the tables are created, not the schema) | deploy cannot record state |
 | `flow.additional_flow_task_types` | custom task types (`task_type: <name>`) | Each class path importable | built-ins `sql`, `seed` |
@@ -232,6 +236,9 @@ Details: `guide-connections`, `how-to-check-connections`.
   `environments.default`.
 - Each environment selects a `connection_profile` (absent = default profile)
   and may override `variables`.
+- Each environment that schedules flows declares `scheduling.timezone`, the
+  IANA zone its scheduler fires crons in: nld evaluates the crons, the period
+  of each execution and the expected runs in that zone (UTC when unset).
 - Hook variables resolve from `variables`, overridden by `NLD__VAR__<NAME>`.
   Variables differing per target belong to the environments or to the
   environment variables, never hard-coded in hooks.
@@ -250,7 +257,9 @@ Details: `guide-scheduling` (environments, FlowTask scheduling).
     facet checklist); a project deployed as a whole needs no `deploy` facet.
 - **Scheduling**: one FlowTask per flow and environment under `scheduling/`
   (`guide-scheduling`); `nld scheduling validate --env <env>` for each
-  environment.
+  environment — it fails on a cron outside the portable subset or an
+  inconsistent dependency rule, and warns on a missing timezone or
+  frequency, or a cadence below the declared frequency.
 - **Alerting**: declare it once at `.` and override per namespace:
 
   ```yaml

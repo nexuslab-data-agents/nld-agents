@@ -5,8 +5,9 @@ description: >
   by_key, by_source_tst, by_target_period, and no_increment types under `impl/`,
   the typed per-type `incremental.options`, the
   FlowIncrementalTypeRegistry plugin point, the `flow.additional_incremental_types`
-  project YAML hook, state management, execution logging, processing lifecycle,
-  and backend implementations.
+  project YAML hook, state management, execution logging (including the
+  period each execution serves and its optional table columns), processing
+  lifecycle, and backend implementations.
 user-invocable: false
 ---
 
@@ -146,6 +147,26 @@ refuse), skips the whole write when `has_nothing_to_process()` is True,
 and hands `get_target_scope_condition()` to the write strategy —
 `DELETE_INSERT_SCOPED` deletes that scope before inserting.
 `by_target_period` is the built-in target-scoped type.
+
+### The execution period reaches the state manager
+
+`DataFlowExecutor` records the period an execution serves on its
+`FlowExecutionInfo` (`period_key`, `scheduled_at`; see `guide-scheduling`)
+before building the state manager, and `FlowStateManagerFactory` passes both
+as keyword arguments, so a manager that lists `scheduled_at` / `period_key` in
+its `param_definitions` receives them. `by_target_period` does: its `rolling`
+window ends at `scheduled_at`, else at the first day of `period_key` (a date
+in `period_timezone`), else at the wall clock, so a backfilled period rolls
+the window its on-time run rolled. The period arithmetic is
+`nld.utils.period_calendar` (`PeriodCalendar`, `get_scheduling_period_start`),
+shared with the scheduling calendar.
+
+The SQL execution backends write `period_key` / `scheduled_at` only to
+`_nld_execution_history` / `_nld_execution_state` tables that have the
+columns (`SQLExecutionPeriodColumnsMixin`, checked once per process); a table
+without them records no period and logs `ExecutionPeriodColumnsMissing`
+(`EXEC-BACKEND-103`) with the optional `ADD COLUMN` statements
+(`docs/flow/backends/README.md`, "Execution period columns").
 
 ### Source-state retrieval for SQL flows
 

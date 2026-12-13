@@ -97,6 +97,14 @@ its resolved `path` (a generic nld-core concern, not platform-specific).
 - **Scheduling** (`guide-scheduling`) — a per-flow `FlowPrecondition` with
   `external: true` + `nld_project: <name>` expresses the same dependency at the
   flow grain that the catalogue expresses at the project grain.
+  `resolve_catalog_scheduling_graphs(projects, environment)`
+  (`core/nld/project/catalog_scheduling.py`) resolves the scheduling graph of
+  every loaded catalog project, each after the projects its external
+  predecessors name and in its own scheduling timezone, so an external
+  predecessor gets the calendar and derived cadence of the upstream task
+  instead of `unknown`. The graphs are keyed by nld project name; a project
+  whose resolution raises is left out, and its consumers see it as
+  `unknown`. A catalog build of `nld docs` uses it (`guide-project-docs`).
 - **Platform registry** — on a full data platform, the platform's own registry
   (`ops/nld/config/org/nld_<platform>.yaml`) is the operational analogue of this
   generic core catalogue; the platform docs cover how the two relate.

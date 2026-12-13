@@ -24,7 +24,7 @@ Activate this guide when the agent is working on:
 - SQL query templates and flow YAML definitions
 - Flow dependency graph or deployment logic
 - Flow deployment subsystem in `nld/flow/deploy/` (planner, executor, deployment metadata backend)
-- CLI commands (`nld flow deps`, `nld flow deploy`). `nld flow deploy` computes an in-memory change set against the live target; pass `--preview` to inspect it and `--no-interactive` for CI.
+- CLI commands (`nld flow deps`, `nld flow validate`, `nld flow deploy`). `nld flow deploy` computes an in-memory change set against the live target; pass `--preview` to inspect it and `--no-interactive` for CI. `nld flow validate` checks from the repository alone that every flow target, predecessor and structure model link names a declared structure, and exits 1 otherwise.
 
 ## Document Resolution
 

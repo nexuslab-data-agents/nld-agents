@@ -166,7 +166,10 @@ reference through the entity registry and returns a deep-copied `Structure`
 instance. The result is cached for repeated access.
 
 Target information beyond the structure (schema, table name) is resolved at
-runtime from connector credentials or explicit `target_schema` parameter.
+runtime: the schema from an explicit `target_schema` parameter, else the schema
+`nld structure deploy` creates the target structure in (its namespace's
+structure mapping in `nld_project.yml`), else the connector credentials
+(`schema_name`, then BigQuery `dataset_id`).
 
 ### 3.1b SQL Write Strategies
 
@@ -353,6 +356,29 @@ Determine the full dependency tree of a flow or set of flows.
 - Outputs a JSON file with `nodes` and `edges` arrays via `FileOutputService`
 - Resolves flow-to-flow dependencies (which flows produce structures consumed by other flows)
 - Resolves flow-to-structure dependencies (which structures a flow reads/writes)
+
+### `nld flow validate`
+
+Check, from the repository alone and with no connection, that every entity
+reference resolves: each flow's `target_structure` and `predecessors`, and
+both sides of every structure model link, must name a structure the project
+declares.
+
+- Uses `DataFlowValidateTask`, which runs `EntityReferenceValidator`
+  (`nld/service/reference_validator.py`) over the loaded structures, flows
+  and structure models
+- A reference resolves fully qualified (`sales.orders.customers`) or
+  relative to the namespace declaring it, then up that namespace's
+  hierarchy (`customers` from `sales.orders` resolves when `customers`,
+  `sales.orders.customers` or `sales.customers` is declared) — the way the
+  registry resolves it when the flow runs
+- Each unresolved reference is listed under its asset (`flow:<id>` or
+  `structure_model:<id>`), and the command exits 1, so CI can gate on it
+  without building the documentation site
+- No catalog is read: a structure only another project declares is an
+  error here. `nld docs check` runs the same validator and, given
+  `--catalog`, reports a reference another catalogued project declares as
+  external instead of broken
 
 ### `nld flow deploy`
 

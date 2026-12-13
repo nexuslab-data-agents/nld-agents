@@ -215,6 +215,13 @@ namespace of a deployed flow that no longer exists in the project. Without
   ends, even on failure. A deploy killed outright leaves it behind:
   `nld deploy unlock` lists the locks and
   `nld deploy unlock --target <connection>:<schema>` releases one.
+  Every lock step checks its own result: the claims are written, then read
+  back, and a claim missing from the read-back refuses the lock (two deploys
+  would otherwise apply); a claim write or read that fails releases the
+  claims already written. A release that fails raises, for a deploy and for
+  `nld deploy unlock` alike — except when the deploy itself already failed:
+  its own error is kept, and the failed release is logged with the
+  `nld deploy unlock --target …` command that frees the targets.
 - **Scope record.** Each applied run writes its scope (requested namespace
   or name, resolved units, groups, locked targets) to
   `_nld_deployment_scope`, joined to `_nld_flow_deployment` /

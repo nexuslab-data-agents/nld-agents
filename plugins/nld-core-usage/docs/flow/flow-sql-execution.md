@@ -167,8 +167,9 @@ schema_name = "staging"
 ```
 
 The connection name (`my_postgres` here) is what the flow definition references in its
-`data_connectors` mapping. The `schema_name` field is used as the default target schema
-when `target_schema` is not explicitly set in the flow definition params.
+`data_connectors` mapping. The `schema_name` field is a fallback target schema, used
+only when `target_schema` is not set in the flow definition params and the flow's
+target structure gives no schema (see §2.4).
 
 ### 2.4 Flow Definition YAML
 
@@ -184,8 +185,23 @@ data_connectors:
   target: my_postgres
 ```
 
-When `target_schema` is omitted, the schema is resolved from the target connector's
-`schema_name` credential field (e.g. `schema_name` in `secrets.toml`).
+The target schema of a SQL or seed flow (`DataFlowTask._resolve_sql_target_schema`)
+is, in order:
+
+1. the explicit `params.target_schema`;
+2. the schema `nld structure deploy` creates the target structure in: the
+   `schema_name` of the `namespaces.<ns>.structure` mapping in `nld_project.yml`
+   for the namespace the target structure is stored in (the structure is looked
+   up first, since a reference such as `sales.orders` may find it in a
+   descendant namespace), whatever schema the connection is configured with;
+3. the target connector's `schema_name` credential, then the BigQuery
+   `dataset_id`, for a flow without a target structure or whose structure
+   namespace has no mapping.
+
+Without any of them the flow fails at initialisation, naming the flow and the two
+places to declare a schema. A flow with a mapped target structure therefore needs
+no `schema_name` on its connection, and always loads the table structure deploy
+created.
 
 **With explicit schema override:**
 
@@ -221,7 +237,8 @@ params:
 - `target_structure`: entity reference to a Structure definition (required for
   INSERT, UPSERT, DELETE_INSERT, UPSERT_LOGICAL_DELETE strategies)
 - `params.target_schema`: the database schema where the table will be created
-  (optional, resolved from the connector's `schema_name` credential when omitted)
+  (optional; when omitted, the schema of the target structure's namespace mapping,
+  then the connector's `schema_name` / `dataset_id` credential)
 - `write_strategy`: the write strategy to use (default: `OVERWRITE`)
 - `incremental`: the incremental type name (e.g. `by_source_tst`, `by_key`).
   When set, `SQLFlowTask` dynamically resolves the incremental logic and applies
@@ -863,9 +880,10 @@ FlowExecutionInfo (result)
        which delegates to `DataFlowDefinition.resolve_incremental_logic()` —
        the per-flow `incremental` config wins over the task class
        `_INCREMENTAL_LOGIC` ClassVar, with `NO_INCREMENT` as the fallback.
-     - The target schema is resolved: if `target_schema` is provided explicitly it is
-       used as-is, otherwise it falls back to the connector's `schema_name` credential.
-       A `ValueError` is raised if neither is available.
+     - The target schema is resolved (`_resolve_sql_target_schema`, §2.4): an
+       explicit `target_schema` is used as-is, otherwise the schema of the target
+       structure's namespace mapping, then the connector's `schema_name` credential,
+       then the BigQuery `dataset_id`. A `ValueError` is raised if none is available.
 
 ### 6.3 Pre-Processing Phase
 
@@ -909,7 +927,8 @@ and computes the processing state (e.g. timestamps for `by_source_tst`, keys for
    `incremental` is set, the query is returned unchanged.
 5. **Build table path:** constructs `{target_schema}.{flow_name}`
    (e.g. `staging.customer_summary`), where `target_schema` was resolved during
-   initialization from the explicit parameter or the connector's `schema_name` credential
+   initialization (explicit parameter, target structure's namespace mapping, then the
+   connector's `schema_name` / `dataset_id` credential)
 6. **Resolve write strategy:** maps `write_strategy` to a `SQLWriteStrategy` instance
    via `get_write_strategy()`
 7. **Resolve target structure:** if the strategy requires it, resolves the
@@ -1132,9 +1151,11 @@ a PostgreSQL primary without polluting the shared model.
 
 Errors are handled at three levels:
 
-1. **Schema resolution** (`nld/flow/sql/sql_flow_task.py:98`): during task
-   initialization, if no `target_schema` is provided and the connector credentials
-   do not have a `schema_name`, a `ValueError` is raised.
+1. **Schema resolution** (`DataFlowTask._resolve_sql_target_schema`,
+   `nld/flow/task/data_flow_task.py`): during task initialization, if no
+   `target_schema` is provided, the target structure's namespace has no structure
+   mapping (or the flow has no target structure) and the connector credentials have
+   neither `schema_name` nor `dataset_id`, a `ValueError` is raised naming the flow.
 
 2. **Strategy validation** (`nld/flow/sql/sql_flow_task.py:86`): if a strategy
    requires `target_structure` and none is set on the flow definition, a
