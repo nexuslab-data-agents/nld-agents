@@ -160,8 +160,7 @@ values:
   `validate` mask or reject values (`guide-structure-audit`);
 - the `nld docs` snapshot and site (`guide-project-docs`);
 - data quality results: logs, persisted steps, CLI verdict, alerts
-  (`guide-data-quality`);
-- data diff samples.
+  (`guide-data-quality`).
 
 A masked value reads `MASKED_VALUE` (`***`) and the column name carries
 `SENSITIVE_MARKER` (the lock). Both constants live in

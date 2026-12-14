@@ -130,7 +130,6 @@ is sensitive too, because the column holds its nested values):
 - `nld structure audit info`, `render` and the `nld docs` site show `***` for
   any value, and the lock marker 🔒 after the column name.
 - Data quality results hide the `observed` value of a check on the column.
-- Data diff samples hide the values.
 
 `nld structure generate` copies the characterisation to the passthrough fields
 of a generated view structure. Marking a field sensitive is a metadata-only

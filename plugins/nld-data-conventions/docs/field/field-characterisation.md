@@ -103,9 +103,9 @@ These characterisations modify how the NLD UPSERT process handles specific field
 ### Sensitivity
 
 `sensitive` marks a field that holds sensitive or personal data. nld never
-shows or stores its values in its own outputs: audits, the `nld docs` site,
-data quality results and data diff samples show `***` instead (and the audit
-keeps counts only). It is applied **alongside** a semantic characterisation, on
+shows or stores its values in its own outputs: audits, the `nld docs` site
+and data quality results show `***` instead (and the audit keeps counts
+only). It is applied **alongside** a semantic characterisation, on
 the structure's own field (not in a field template). Its only attribute is
 `masking_policy`, the name of the `masking_policy` governance entity that
 protects the column on Snowflake; without it the default policy of the
