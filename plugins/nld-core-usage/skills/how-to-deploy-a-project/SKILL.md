@@ -75,7 +75,9 @@ target refuses and names the holder (`nld deploy unlock --target
 
 - A flow is `NEW` (no recorded baseline), `CHANGED` (its YAML, SQL, or task
   Python hash differs from the recorded one), `UNCHANGED` (skipped), or
-  `REMOVED` (recorded as removed; the target table is never dropped).
+  `REMOVED` (the apply records a `REMOVED` event in the flow history and
+  deletes the flow's deploy state row, so later plans no longer list it; the
+  target table is never dropped).
   Removal detection runs only when the scope covers the full extent being
   compared — unscoped and `--namespace` deploys; a `--name` or
   `--upstream`/`--downstream` deploy skips it, so out-of-scope flows are

@@ -15,8 +15,10 @@ description: >
   scheduler can express (`SchedulerSupport`, `find_unsupported_settings`), the
   period each execution serves (`period_key` / `scheduled_at`), the
   namespace-scoped scheduling policy (`namespaces.<ns>.scheduling`: the
-  `max_attempts` retry budget and the `alerting` block that drives both nld's
-  own alerts and the scheduler's), the scheduling services, and the
+  `max_attempts` retry budget, the `alerting` block that drives both nld's
+  own alerts and the scheduler's, and the `read_builder_check` severity of
+  the check that a task's predecessors build what its flow reads), the
+  scheduling services, and the
   `nld scheduling` CLI (validate / deps / frequency / list / info / next /
   plan). Read when working on scheduling YAML under scheduling/, environment
   config, alerting, execution periods, or nld/scheduling/ code. For the
@@ -621,6 +623,22 @@ its Python code.
 Run by hand with none of the variables set, nld neither posts nor prints
 anything; the declaration only describes what scheduled runs do.
 
+The same block sets how strictly `nld scheduling validate` checks that a
+flow-triggered task waits for the builders of what its flow reads (the
+`read_builder_not_predecessor` check, see **Services**):
+
+```yaml
+namespaces:
+  "*.report":
+    scheduling:
+      read_builder_check: error   # warning (default) | error | off
+```
+
+`read_builder_check` walks past the levels that do not declare it, like
+`alerting`: a `"*.extraction": {max_attempts: 2}` level does not reset an
+`error` declared at the root. With no level declaring it, the check is a
+warning.
+
 ## Services
 
 In `nld/scheduling/services/`:
@@ -664,7 +682,16 @@ In `nld/scheduling/services/`:
   | `cadence_below_declared` | warning | the derived cadence is less frequent than the declared frequency, tasks declared for the environment that will not run there included |
   | `frequency_undeclared` | warning | a scheduled task declares no frequency |
   | `predecessors_calendar_mismatch` | warning | the `same_period` predecessors that have a calendar share no periods |
+  | `read_builder_not_predecessor` | `read_builder_check` of the task's namespace: warning (default), error, or off | a flow-triggered task's flow reads a structure (one of the flow's `predecessors`) that a scheduled task builds, and that builder is neither the task, nor one of its predecessors, nor an ancestor of one: the flow may run before the object is built. The message names the builder to wait on, and the declared predecessors that run before it |
   | `timezone_unset` | warning | the environment has scheduled tasks and declares no scheduling timezone |
+
+  `read_builder_not_predecessor` has known limits. A builder in another
+  product is checked only when the validator is given the other products'
+  graphs and writers (`upstream_graphs`, `upstream_writers`: `nld scheduling
+  validate --catalog`). An external predecessor without `nld_project` is not
+  matched, and a structure that no flow writes is skipped. Only membership
+  is verified: with an `any` or `at_least` rule, the builder can be a
+  predecessor and still not have run.
 
 - **`SchedulingFrequencyReporter`** — builds a `SchedulingFrequencyReport`
   (`entries`, `undeclared_entries`, `inconsistent_entries`,
@@ -694,7 +721,7 @@ In `nld/scheduling/services/`:
 ## CLI
 
 ```
-nld scheduling validate  --env <env>
+nld scheduling validate  --env <env> [--catalog <dir>]
 nld scheduling deps      --env <env> [--format json|mermaid] [--task-name <t>]
                                      [--namespace <ns>] [--upstream] [--downstream]
                                      [--override-output-folder-path <dir>]
@@ -711,8 +738,13 @@ nld scheduling plan      --from <YYYY-MM-DD> --to <YYYY-MM-DD>
   reference raises), then logs one line per finding of `collect_findings` in
   the environment's scheduling timezone: an error makes the command fail
   (`NldSchedulingValidationError`), a warning is only reported. The closing
-  line counts the scheduled tasks and the warnings. It resolves one project:
-  an external predecessor is `unknown` there and raises nothing.
+  line counts the scheduled tasks and the warnings. Alone, it resolves one
+  project: an external predecessor is `unknown` there and raises nothing,
+  and a line says that external predecessors were not checked against what
+  their flows read. `--catalog` names the folder holding
+  `nld_project_catalog.yml`. The other catalogued products are then loaded,
+  so external predecessors get their calendars, and
+  `read_builder_not_predecessor` also checks builders in those products.
 - `deps` — outputs the scheduling dependency graph for an environment, with the
   usual lineage filters. The graph file lands in a timestamped folder under
   `output/` unless `--override-output-folder-path` names the folder to write

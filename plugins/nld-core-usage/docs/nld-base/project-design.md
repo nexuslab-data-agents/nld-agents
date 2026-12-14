@@ -234,7 +234,7 @@ is what lets a wildcard win over a broader exact key, so with both `.` and
 |-------|--------|-------|
 | `structure` | `default_connection_name`, `database_name`, `schema_name` (all three required), `tags` | `StructureNamespaceMapping` |
 | `flow` | `default_state_backend_connector` (a connection name, or `{primary, secondary}`) | `FlowNamespaceMapping` |
-| `scheduling` | `max_attempts` (1–10, default 1), `alerting` | `SchedulingNamespaceMapping` |
+| `scheduling` | `max_attempts` (1–10, default 1), `alerting`, `read_builder_check` (`warning`, `error`, `off`; default `warning`) | `SchedulingNamespaceMapping` |
 | `folder` | `true` / `false` — exact, non-root keys only | collected into `Project.folder_namespaces` |
 | `deploy` | `unit` (bool) and/or `group` — at least one, exact (non-wildcard) keys only, applied to the declaring namespace without hierarchy resolution; a group needs at least two members | `DeployNamespaceMapping`, collected into `Project.deploy_namespace_config` — `unit: true` allows `--namespace` deploys of that namespace (opt-in), the namespaces sharing a group always deploy together (see `flow-deployment.md` §4b) |
 
@@ -282,6 +282,13 @@ root declaration covers every namespace until one declares its own. Unknown
 transport names, and settings keys a built-in transport does not accept, fail
 the project load; the settings of a transport registered through
 `flow.additional_alert_transports` are checked when a flow first builds it.
+
+`read_builder_check` sets the severity of the `nld scheduling validate` check
+`read_builder_not_predecessor`. That check reports a flow-triggered task whose
+flow reads a structure built by a scheduled task that does not run before it.
+Use `warning` (the default), `error` to fail validation, or `off`. Like
+`alerting`, resolution walks past the levels that do not declare it (see
+`guide-scheduling`).
 
 ## 5. StandardTask
 

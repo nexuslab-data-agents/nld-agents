@@ -120,8 +120,13 @@ records its `target_structure_hash` and the hashes of its declared
 predecessor structures.
 
 **Removal is safe:** a previously deployed flow absent from the project is
-`REMOVED` — recorded, nothing dropped, the target table survives. Cleanup
-of the physical table is a deliberate manual step.
+`REMOVED`, and nothing is dropped: its target table or view survives.
+Cleaning up the physical table is a deliberate manual step. The apply
+retires the flow's deploy record, as a rename does. It appends a `REMOVED`
+event to `_nld_flow_history`, then deletes the flow's `_nld_flow_state` row,
+so the next plan no longer lists the flow and `--preview` stops exiting 2
+for it. The history row is written first: a failure between the two writes
+leaves the state row for the next deploy to retry, and fails that flow only.
 
 The removal sweep runs only when the scope covers the full extent being
 compared: an unscoped deploy sees the whole project, and a `--namespace`

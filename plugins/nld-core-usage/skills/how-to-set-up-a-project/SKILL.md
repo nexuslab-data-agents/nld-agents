@@ -185,7 +185,7 @@ settings at `.` and override only where a layer differs.
 |---|---|
 | `structure` | `default_connection_name`, `database_name`, `schema_name` set for every namespace whose structures are deployed or read by SQL flows; `tags` only for tags every structure of the namespace must carry |
 | `flow` | `default_state_backend_connector` set wherever flows run (or each flow declares its own `state_backend_connector`) |
-| `scheduling` | `max_attempts` (1-10, default 1): give retries only to flows calling unreliable external systems. `alerting`: see Step 6 |
+| `scheduling` | `max_attempts` (1-10, default 1): give retries only to flows calling unreliable external systems. `alerting`: see Step 6. `read_builder_check` (`warning` by default, `error`, `off`): how `nld scheduling validate` reports a task that does not wait for the builder of what its flow reads |
 | `folder` | `true` only on exact, non-root namespaces whose assets are grouped in their own folder; the folder actually exists on disk |
 | `deploy` | Only when a namespace is deployed on its own (`--namespace <ns>` on `nld flow deploy` / `nld structure deploy`): `unit: true`, or a `group` shared by the namespaces that must deploy together. Exact keys only; the declaration applies to that namespace alone, a descendant needing its own to be deployable on its own. Without any, the project deploys as a whole (`guide-deployment`) |
 
