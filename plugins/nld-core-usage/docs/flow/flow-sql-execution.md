@@ -378,6 +378,12 @@ Contracts of the `replace` mode:
   (`replace_table_recreates_table`, every engine but PostgreSQL), the structure's
   pre/post deployment hooks run around the write, as they do for VIEW targets, since
   whatever they set up on the previous table is gone.
+- **Masking policies are kept**: on Snowflake the nld masking policies attached to
+  the live table (`guide-governance`) are replayed inline in the `CREATE OR REPLACE
+  TABLE`, so a sensitive column stays masked. The run reads the warehouse, not the
+  governance entities, so the deploy stays the only writer of masking state. A
+  missing table, or a policy never deployed, means no replay: the columns stay
+  unmasked until the next deploy. Policies nld did not create are dropped.
 - **Row counts**: a `CREATE OR REPLACE TABLE ... AS` reports no row count, so the
   loaded rows are counted after the swap and recorded as inserted rows of the
   `OVERWRITE - CREATE_TABLE` step.

@@ -124,7 +124,8 @@ specifies which SQL write strategy `SQLFlowTask` uses to materialize the query
 result. Defaults to `OVERWRITE` when not specified. The optional
 `write_strategy_options` block tunes the strategy: `overwrite_mode: replace` makes
 OVERWRITE replace the table atomically instead of TRUNCATE + INSERT (see
-`flow-sql-execution.md` section 3.2).
+`flow-sql-execution.md` section 3.2). On Snowflake the replace keeps the nld
+masking policies of the live table.
 
 The value is validated when the YAML loads, not when the flow runs: it is
 uppercased, so capitalisation in YAML does not matter and every VIEW

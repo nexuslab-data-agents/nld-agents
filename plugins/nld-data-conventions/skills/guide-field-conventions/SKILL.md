@@ -20,6 +20,7 @@ Activate this guide when the agent is:
 - Working with record lifecycle tracking fields (ts_inserted_at, ts_updated_at)
 - Working with logical deletion fields (fl_deleted, ts_deleted_at)
 - Working with UPSERT behavior (exclude_from_upsert_match, exclude_from_upsert_update)
+- Deciding whether a column holds personal data and must be marked `sensitive`
 
 ## Documentation
 
@@ -49,6 +50,7 @@ Activate this guide when the agent is:
 - Source tracking: `rec_source_extraction_tst`, `rec_source_insert_tst`, `rec_source_last_update_tst`
 - Data format: `epoch_ms` (timestamp as Unix epoch milliseconds)
 - UPSERT control: `exclude_from_upsert_match`, `exclude_from_upsert_update`
+- Governance: `sensitive` — personal or sensitive data, masked by nld in every output that shows or persists row values (audits, `nld docs`, quality results, data diff); mark it in every layer the column reaches; on Snowflake the deploy attaches the `masking_policy` attribute's policy (or the namespace default) to the column
 
 ## Cross-References
 

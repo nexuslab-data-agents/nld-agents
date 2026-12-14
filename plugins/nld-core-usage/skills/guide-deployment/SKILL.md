@@ -132,6 +132,18 @@ Deployment behavior is parameterized by `ConnectorDeployCapabilities`
 | Dependent-view detection | yes | yes | yes | yes | yes |
 | REBUILD and its post hooks in one transaction (`rebuild_in_transaction`) | yes | no | no | no | no |
 | REBUILD refused when objects bound to the table would follow the archived copy | yes | — | — | — | — |
+| Masking policies on `sensitive` fields (`masking_policies`) | no | no | yes | no | no |
+
+On Snowflake, a `sensitive` field resolving a `masking_policy` (`guide-governance`)
+adds policy statements to the change set: `CREATE MASKING POLICY` and body
+updates lead it, then `ALTER TABLE ... UNSET` before `SET MASKING POLICY`. A new or
+REBUILT table carries its policies inline, so it is never readable unmasked, and
+a masking-only change drops no dependent view. The attachments are recorded with
+the structure and compared by the drift gate. The deploy refuses when the
+connection `role` is not in `unmasked_roles` of the policies (Snowflake would
+persist masked values on a copy), when `role` is unset, or when a policy nld did not
+create sits on a sensitive column. Other engines report the sensitive fields as
+unmasked in one warning per run.
 
 Type comparison folds ANSI aliases for every engine plus connector-specific
 aliases (e.g. Snowflake folds every integer spelling into NUMERIC and maps

@@ -90,6 +90,9 @@ project-local path. If not found, read the bundled copy.
   SELECT built with unquoted references and quoted lowercase aliases —
   the idiom that keeps one SQL shape portable across PostgreSQL,
   Snowflake, BigQuery, and DuckDB.
+- **Sensitive columns are masked.** The service replaces `observed` with
+  `***` for a column characterised `sensitive`; custom rules mask the values
+  in their messages with `context.mask_value`.
 - **Hash impact.** `quality_checks` is part of the flow definition hash:
   editing checks flags the flow as CHANGED on the next `nld flow deploy`.
 

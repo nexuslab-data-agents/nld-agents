@@ -36,7 +36,7 @@ Then ask Claude *"how do I make this flow incremental?"* and it routes to the ri
 | `guide-structure-model` | StructureModel entity — same-layer join links, field mappings, cardinality |
 | `guide-structure-audit` | StructureAudit entity — per-structure coverage and value-distribution audits |
 | `guide-deployment` | The deploy system — structure and flow deploy paths, drift gate, change files, namespace deploys and the deploy lock |
-| `guide-governance` | Ownership entities — `structure_owner` (data) / `flow_owner` (technical), lineage resolution, `nld ownership` CLI |
+| `guide-governance` | Ownership entities — `structure_owner` (data) / `flow_owner` (technical), lineage resolution, `nld ownership` CLI — and `sensitive` fields: masked in nld outputs, Snowflake masking policies |
 | `guide-scheduling` | Environment-aware `FlowTask` scheduling — triggers, predecessors, dependency rules and alignment, the scheduling timezone and calendar, expected runs, the period each execution serves, `nld scheduling` CLI |
 | `how-to-set-up-a-project` | Initialize a project or audit an existing one: every `nld_project.yml` key and namespace facet, connections, environments, entity layout, deployment/alerting, guardrails, then verify |
 | `how-to-check-connections` | Discover and verify project connections with `nld connection list` / `debug` / `export-env-var` |

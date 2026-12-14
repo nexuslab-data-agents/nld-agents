@@ -100,6 +100,29 @@ These characterisations modify how the NLD UPSERT process handles specific field
 | `exclude_from_upsert_update` | Field is **not updated** during UPSERT (preserves original value on conflict) | Any insert-only field. The framework itself excludes `rec_insert_tst` and `rec_insert_by`, so the characterisation is needed only for other fields |
 | `exclude_from_upsert_match` | Field is **not compared** when determining if a record has changed | Timestamp fields (`rec_last_update_tst`, `rec_deletion_tst`, `rec_source_*_tst`, `rec_previous_layer_*_tst`) — prevents timestamp drift from triggering unnecessary updates |
 
+### Sensitivity
+
+`sensitive` marks a field that holds sensitive or personal data. nld never
+shows or stores its values in its own outputs: audits, the `nld docs` site,
+data quality results and data diff samples show `***` instead (and the audit
+keeps counts only). It is applied **alongside** a semantic characterisation, on
+the structure's own field (not in a field template). Its only attribute is
+`masking_policy`, the name of the `masking_policy` governance entity that
+protects the column on Snowflake; without it the default policy of the
+namespace applies.
+
+Which fields to mark:
+
+- personal data of natural persons: names, first names, personal addresses,
+  emails, phone numbers, birth dates, national identifiers;
+- the SIRENE `ds_fr_legal_unit_individual_*` fields of sole traders, and their
+  personal addresses;
+- derived columns (a concatenation of a first and a last name) are sensitive
+  too.
+
+Mark the column in every layer it reaches (raw, refined, business, consumer).
+Generated view structures inherit the mark on their passthrough fields.
+
 ## Field Template Mechanics
 
 ### Template Structure

@@ -295,6 +295,7 @@ refused when the target structure is a VIEW.
 | `comparable_characterisations` | INDEX, PRIMARY_KEY, UNIQUE | PRIMARY_KEY | PRIMARY_KEY, UNIQUE | INDEX, PRIMARY_KEY, UNIQUE | INDEX, PRIMARY_KEY, UNIQUE |
 | `default_data_type_sizes` | — | — | CHAR/CHARACTER/NCHAR (1,0), NUMERIC (38,0), TIME and the TIMESTAMP_* family (9,0), VARCHAR (16777216,0) | — | — |
 | `unsized_data_types` | — | — | — | VARCHAR | — |
+| `masking_policies` | no | no | yes | no | no |
 
 `unique_on_primary_key` says whether the engine accepts a unique constraint
 on exactly the primary key's columns. Snowflake refuses one ("Primary Key
@@ -302,6 +303,20 @@ with the signature already exists"), so there a field-level `unique` on a
 single-column primary key is left out of the DDL, the diff and the schema
 snapshot — the primary key already declares that uniqueness. The other
 engines deploy it, so their tables carrying both constraints do not drift.
+
+**Masking policies (Snowflake).** The policy statements lead the change set
+(`CREATE MASKING POLICY IF NOT EXISTS`, `ALTER MASKING POLICY ... SET BODY`),
+then the table statements, with `UNSET` before `SET MASKING POLICY`. `FORCE` is
+never used and policies are never dropped. A new table, a replace-mode table and
+the `__nld_new` table of a REBUILD carry the policy inline in their `CREATE
+TABLE`. A REBUILD copy reads the old table through its live policy, so the
+connection role must be entitled by it as well. The structure snapshot carries
+`masking_policy` per field, left out of the hash when empty so structures that
+do not mask keep their recorded hash. The masking state of a schema is read only
+for a structure that declares a policy or whose recorded snapshot carries one.
+The refusals (role not in `unmasked_roles`, `role` unset, unsupported type,
+foreign policy on a sensitive column, policy owned by another declaration) fail
+the structure before any statement runs.
 
 All engines share the ANSI alias set (`CHARACTER VARYING→VARCHAR`,
 `DECIMAL→NUMERIC`, `INT→INTEGER`, `TIMESTAMP WITHOUT TIME ZONE→TIMESTAMP`)

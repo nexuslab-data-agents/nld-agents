@@ -159,7 +159,7 @@ class ColumnPercentageRangeRule(DataQualityRule):
         return DataQualityCheckResult(
             column=column,
             message=message,
-            observed=f"{min_observed} → {max_observed}",
+            observed=f"{min_observed} → {max_observed}",  # masked by the service
             rule=self.name,
             severity=check.severity,
             status=resolve_binary_check_status(is_valid=is_valid),
@@ -216,6 +216,10 @@ quality_checks:
   it is persisted with the step and rendered as `violations=N`.
 - Do not repeat the column name in the message (it is in the step name)
   nor the observed values (they are in the `observed` field).
+- The service masks `observed` for a column characterised `sensitive`. A
+  message that must quote a column value builds it with
+  `context.mask_value(column=column, value=value)`, which returns `***` for a
+  sensitive column.
 - Set `expected` only when it carries run-specific information the rule
   name does not imply (a configured threshold, an allowed set, a
   baseline).

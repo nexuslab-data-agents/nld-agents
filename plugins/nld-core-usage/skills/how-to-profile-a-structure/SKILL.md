@@ -292,6 +292,12 @@ Do not confuse them:
   audit when that extra context is worth keeping. Downstream skills such as
   `how-to-characterize-fields` read it for context beyond the raw figures.
 
+Never quote a value of a sensitive column in the analysis markdown: `nld docs`
+publishes the sidecar markdown as is, and nld cannot mask free text. After
+marking a field `sensitive`, re-run the audit with `--force`: the new audit
+keeps counts only for that column. Values already committed stay in git
+history.
+
 This skill produces the **audit** (and optionally its rendered report). Writing
 an analysis markdown is a deliberate, separate step on top of it.
 

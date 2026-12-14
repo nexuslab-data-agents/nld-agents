@@ -92,6 +92,12 @@ The full architectural reference is at
   on a broken reference and under `--min-coverage`. Scheduling findings are
   `scheduling` issues, always warnings; gate the scheduling with
   `nld scheduling validate`.
+- **Sensitive audit values are masked.** The snapshot masks the audited
+  columns of structures with `sensitive` fields, hides the audit's Source
+  when the committed YAML holds sensitive values, and masks every column of
+  an audit whose structure cannot be resolved. Fields carry the lock marker.
+  The sidecar `<audit>.md` is free text and is published unmasked: never quote
+  a sensitive value in it.
 - **Diff `content_json()`, not the snapshot.** `meta` carries
   `generated_at` and the next runs, so it changes on every run.
 - **Name the environment you mean, and check the profile.** The state is

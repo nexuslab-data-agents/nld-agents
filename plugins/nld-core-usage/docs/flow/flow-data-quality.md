@@ -183,6 +183,10 @@ and never ALTERed:
   the rule name already implies it.
 - Messages never repeat the column name (it is in the step name) nor the
   observed values (they are in the payload).
+- For a column characterised `sensitive`, the service replaces `observed`
+  with `***` before the result is logged, persisted or alerted. This holds
+  for every rule: a count-valued `observed` is masked too, and the count
+  stays in `violation_count`.
 
 `nld flow state execution get-steps` renders the payload in a droppable
 `check` column — `PASS|WARN|FAIL|SKIP [violations=N] [observed=…]
@@ -244,6 +248,11 @@ therefore never imports that project's own Python code — mirroring the
 `FlowIncrementalTypeRegistry`/`flow.additional_incremental_types` pattern. See
 the `how-to-create-a-new-data-quality-check` skill for the full authoring
 walkthrough.
+
+A rule that puts a column value in a message must build it with
+`context.mask_value(column=..., value=...)`: the service masks `observed`,
+but only the rule can mask its own message. `DataQualityContext.sensitive_columns`
+holds the lowercased names of the target's sensitive columns.
 
 ## 8. Critical files
 

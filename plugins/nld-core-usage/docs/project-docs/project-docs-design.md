@@ -159,6 +159,20 @@ Each resolved file becomes a `DocsDocumentationBlock` (`title`, `content`,
 
 ---
 
+### Sensitive values
+
+The snapshot builder masks the audit of a structure that has `sensitive`
+fields (`ProjectSnapshotBuilder._resolve_audit_sensitive_columns`): the values
+of those columns read `***` in the payload, the raw YAML (`source_text`) is
+dropped when it holds such values, and the frontend shows the lock marker next
+to sensitive fields and audited columns. An audit whose structure cannot be
+resolved is masked on every column (fail closed). The markdown sidecars are
+free text, published as is.
+
+The `masking_policy` governance entities appear among the entity types of the
+snapshot (category Governance, folder `governance/masking_policy`) like the
+owner entities. They carry role names, no values.
+
 ## 4. Coverage and issues
 
 `DocsCoverage` reports `documented` of `total` documentable assets, `ratio`,

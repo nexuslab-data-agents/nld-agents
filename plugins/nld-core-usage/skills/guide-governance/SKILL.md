@@ -5,8 +5,11 @@ description: >
   namespaced, inheritable `structure_owner` (data responsibility) and
   `flow_owner` (technical-execution responsibility) declarations, their
   lineage-based resolution, the registry accessors, and the `nld ownership`
-  CLI. Read when working on ownership declarations under governance/structure/
-  or governance/flow/, or the governance code in nld/governance/.
+  CLI, plus the `sensitive` field characterisation, its Snowflake masking
+  policies and the masking of sensitive
+  values in nld outputs. Read when working on ownership declarations under
+  governance/structure/ or governance/flow/, the governance code in
+  nld/governance/, or the masking of sensitive fields.
 user-invocable: false
 ---
 
@@ -146,6 +149,85 @@ contact: "#finance-data"
 targets:
   - refined_company_revenue   # only this structure; siblings keep the default
 ```
+
+## Sensitive fields
+
+A field characterised `sensitive` (see `guide-structures`,
+`field-characterisation.md` 3.6) is masked wherever nld shows or persists row
+values:
+
+- structure audits: `run` measures counts only, `info`, `render` and
+  `validate` mask or reject values (`guide-structure-audit`);
+- the `nld docs` snapshot and site (`guide-project-docs`);
+- data quality results: logs, persisted steps, CLI verdict, alerts
+  (`guide-data-quality`);
+- data diff samples.
+
+A masked value reads `MASKED_VALUE` (`***`) and the column name carries
+`SENSITIVE_MARKER` (the lock). Both constants live in
+`nld/structure/field/field_sensitivity.py`, exported from `nld.structure`, and
+not in `nld/governance/`: `nld.governance` imports the flow graph, so the
+structure, audit and quality modules could not import it without a cycle.
+
+Engine-side masking is a separate layer. On Snowflake it comes from masking
+policies (see "Masking policies" below); BigQuery policy tags are not
+covered yet.
+
+## Masking policies
+
+On Snowflake, `nld structure deploy` and `nld flow deploy` protect every
+`sensitive` field in the warehouse itself with a masking policy. Other engines
+report the fields as unmasked, in one warning per run. The Enterprise edition
+is required.
+
+### The `masking_policy` entity
+
+Declared under `governance/masking_policy/` and resolved through the parent
+namespaces (a nearer declaration wins):
+
+```yaml
+name: pii
+default: true            # at most one default per namespace
+description: Personal data of the customers
+unmasked_roles:          # at least one, plain identifiers (no quotes)
+  - ANALYST
+  - DATA_STEWARD
+```
+
+A `sensitive` field takes the policy named by its `masking_policy` attribute,
+otherwise the nearest `default: true` policy of its namespace hierarchy:
+
+```yaml
+characterisations:
+  - name: sensitive_name
+    characterisation: sensitive
+    attributes:
+      masking_policy: strict
+```
+
+- A sensitive field that resolves no policy is reported, not refused.
+- An attribute naming an unknown policy, two defaults in one namespace, or a
+  type no policy can cover (GEOGRAPHY, GEOMETRY, VECTOR) fails the structure.
+
+### What Snowflake gets
+
+- One policy per declared policy and per type family, named
+  `nld_mask_<policy>__<family>`. The roles in `unmasked_roles` read the value,
+  everyone else reads `'***'` (text) or `NULL`.
+- The policy is created, its body updated when the roles change, and attached
+  with `ALTER TABLE ... SET MASKING POLICY` (detached with `UNSET`). A new or
+  rebuilt table carries it from its `CREATE TABLE`. Replace-mode flows keep the
+  policies attached to the live table.
+- Policies are never dropped. A policy nld did not create on a sensitive
+  column refuses the structure.
+- The deploy refuses when the connection `role` is not in `unmasked_roles` of
+  every policy it attaches: Snowflake would otherwise persist masked values
+  when it copies the table. Set `role` on the connection and list it in
+  `unmasked_roles`.
+- The attachment is part of the recorded structure state: it is drift when
+  changed outside nld (`--adopt` or `--allow-drift` to reconcile).
+
+See `guide-deployment`.
 
 ## Relationship to other entities
 
