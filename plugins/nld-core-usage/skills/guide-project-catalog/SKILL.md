@@ -53,4 +53,5 @@ The full architectural reference is at
 - `guide-project` — each catalogue entry points at one project's `nld_project.yml`.
 - `guide-scheduling` — a per-flow `FlowPrecondition` with `external: true` +
   `nld_project` names a catalogued project; the catalogue is the project-grain
-  view of the same cross-product dependency.
+  view of the same cross-product dependency, and
+  `resolve_catalog_scheduling_graphs` resolves the calendars across it.

@@ -560,7 +560,9 @@ incremental state backends, and data profiling, all inside the database file.
 - **Deployment.** `ALTER TABLE` only adds, renames and drops columns, so a type,
   nullability or default change goes through the data-preserving rebuild, and
   column defaults are declared in the `CREATE TABLE` (see
-  `structure-deployment.md`).
+  `structure-deployment.md`). A new column is added with its declared
+  nullability and default, so SQLite refuses a mandatory column without a
+  default on a table that has rows.
 
 ```
 nld/connector/sqlite/

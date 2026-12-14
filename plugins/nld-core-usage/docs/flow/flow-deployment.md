@@ -120,8 +120,13 @@ records its `target_structure_hash` and the hashes of its declared
 predecessor structures.
 
 **Removal is safe:** a previously deployed flow absent from the project is
-`REMOVED` — recorded, nothing dropped, the target table survives. Cleanup
-of the physical table is a deliberate manual step.
+`REMOVED`, and nothing is dropped: its target table or view survives.
+Cleaning up the physical table is a deliberate manual step. The apply
+retires the flow's deploy record, as a rename does. It appends a `REMOVED`
+event to `_nld_flow_history`, then deletes the flow's `_nld_flow_state` row,
+so the next plan no longer lists the flow and `--preview` stops exiting 2
+for it. The history row is written first: a failure between the two writes
+leaves the state row for the next deploy to retry, and fails that flow only.
 
 The removal sweep runs only when the scope covers the full extent being
 compared: an unscoped deploy sees the whole project, and a `--namespace`
@@ -215,6 +220,13 @@ namespace of a deployed flow that no longer exists in the project. Without
   ends, even on failure. A deploy killed outright leaves it behind:
   `nld deploy unlock` lists the locks and
   `nld deploy unlock --target <connection>:<schema>` releases one.
+  Every lock step checks its own result: the claims are written, then read
+  back, and a claim missing from the read-back refuses the lock (two deploys
+  would otherwise apply); a claim write or read that fails releases the
+  claims already written. A release that fails raises, for a deploy and for
+  `nld deploy unlock` alike — except when the deploy itself already failed:
+  its own error is kept, and the failed release is logged with the
+  `nld deploy unlock --target …` command that frees the targets.
 - **Scope record.** Each applied run writes its scope (requested namespace
   or name, resolved units, groups, locked targets) to
   `_nld_deployment_scope`, joined to `_nld_flow_deployment` /

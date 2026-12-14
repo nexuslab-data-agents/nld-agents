@@ -595,7 +595,7 @@ typed `incremental.options` block (`ByTargetPeriodOptions`: `perimeter`,
 `include_current_period`, `max_periods_per_run`).
 
 **Axes:** perimeter authority = declared (`declared`), source scan
-(`discovered`) or run date (`rolling`) · source selection = partial, by
+(`discovered`) or the period the execution serves (`rolling`) · source selection = partial, by
 period · dimension = calendar period · change detection = none, or the
 scan field for `discovered`.
 
@@ -630,6 +630,14 @@ Specific rules:
   `retrieve_source_state_from_sql`.
 - **Calendar guard.** The state persists its granularity and timezone; a
   run, or the adoption of a plan, with another calendar is refused.
+- **Rolling reference.** The manager declares `scheduled_at` and
+  `period_key` in its `param_definitions`; `FlowStateManagerFactory` passes
+  them from the `FlowExecutionInfo`. A `rolling` window ends at the tick
+  `scheduled_at`, else at the first day of `period_key` taken as a date in
+  `period_timezone` (`nld.utils.get_scheduling_period_start`), else at the
+  wall clock — so a run for a past period rolls the window the on-time run
+  rolled. The period calendar is `nld.utils.period_calendar.PeriodCalendar`,
+  shared with the scheduling calendar.
 
 #### 2.5.3 no_increment
 
@@ -864,6 +872,8 @@ Tracks flow and step execution metrics, timing, status, and maintains execution 
 | `previous_layer_last_updated_at` | datetime | MAX timestamp from previous layer (loaded from target table) |
 | `source_extracted_at` | datetime | MAX source extraction timestamp (loaded from target table) |
 | `source_last_updated_at` | datetime | MAX source last update timestamp (loaded from target table) |
+| `period_key` | str | Key of the period of its scheduling the execution serves (`2026-12-13`, `2026-W50`, `2026-12`, or a tick's local time for an hourly calendar); None when no period applies. Set by `DataFlowExecutor` before the state manager is built (see `guide-scheduling`) |
+| `scheduled_at` | datetime | The tick that serves `period_key`; None when the period is known without a tick (a declared-frequency period) |
 | `steps` | list[FlowStepExecutionInfo] | List of step executions |
 
 ### 3.4 FlowStepExecutionInfo Properties

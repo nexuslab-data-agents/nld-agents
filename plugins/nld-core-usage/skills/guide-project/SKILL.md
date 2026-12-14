@@ -2,8 +2,9 @@
 name: guide-project
 description: >
   Architectural guide for the nld-core project & execution-context layer — the
-  Project container (nld_project.yml, entity_path, environments, properties,
-  the flow block and the namespace-scoped namespaces block), TaskRequest,
+  Project container (nld_project.yml, entity_path, environments with their
+  scheduling timezone, properties, the flow block and the namespace-scoped
+  namespaces block), TaskRequest,
   NldExecutionContext (contextvars, load_entities, connectors), StandardTask,
   and the complete task→entity access chain. Read when working on Project
   loading, the execution context, task wiring, or nld_project.yml shape.
@@ -25,7 +26,7 @@ This is one of four guides covering the base layer:
 ## When to Use
 
 Activate this guide when the agent is working on:
-- `Project` loading or the `nld_project.yml` shape (`entity_path`, `environments`, `properties`, `flow`, `namespaces`, `additional_entity_paths`)
+- `Project` loading or the `nld_project.yml` shape (`entity_path`, `environments` and each environment's `scheduling.timezone`, `properties`, `flow`, `namespaces`, `additional_entity_paths`)
 - Namespace-scoped structure/flow/scheduling settings, or the wildcard namespace keys that resolve them
 - Namespace folders (`namespaces.<ns>.folder: true`) and `project.entity_layout`
 - Namespace deploy units and groups (`namespaces.<ns>.deploy`)
@@ -63,5 +64,6 @@ The full architectural reference is at
 - `guide-entity-registry` — the registry the project owns and how loading works
   (including selective loading via `load_entities`).
 - `guide-project-catalog` — when a platform is several projects.
-- `guide-scheduling` — the `environments` block on `nld_project.yml`.
+- `guide-scheduling` — the `environments` block on `nld_project.yml`, the
+  scheduling timezone and the calendar nld derives from it.
 - `guide-connections` — connectors loaded on demand from the context.

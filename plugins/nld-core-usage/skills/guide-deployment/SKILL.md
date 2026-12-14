@@ -127,13 +127,38 @@ Deployment behavior is parameterized by `ConnectorDeployCapabilities`
 | Declared renames in place (`rename_field` / `rename_structure`) | yes | no — refused | yes | yes | yes |
 | Comparable characterisations | INDEX, PRIMARY_KEY, UNIQUE | PRIMARY_KEY | PRIMARY_KEY, UNIQUE | INDEX, PRIMARY_KEY, UNIQUE | INDEX, PRIMARY_KEY, UNIQUE |
 | Default type sizes folded in the diff (`default_data_type_sizes`) | — | — | CHAR (1), NUMERIC (38,0), TIME/TIMESTAMP_* (9), VARCHAR (16777216) | — | — |
+| Sizes the engine ignores, compared as unsized (`unsized_data_types`) | — | — | — | VARCHAR (TEXT is its alias) | — |
+| Field-level `unique` on a single-column primary key deployed (`unique_on_primary_key`) | yes | yes | no — the primary key already declares it | yes | yes |
 | Dependent-view detection | yes | yes | yes | yes | yes |
-| Atomic rebuild swap (single transaction) | yes | no | no | no | no |
+| REBUILD and its post hooks in one transaction (`rebuild_in_transaction`) | yes | no | no | no | no |
+| REBUILD refused when objects bound to the table would follow the archived copy | yes | — | — | — | — |
+| Masking policies on `sensitive` fields (`masking_policies`) | no | no | yes | no | no |
+
+On Snowflake, a `sensitive` field resolving a `masking_policy` (`guide-governance`)
+adds policy statements to the change set: `CREATE MASKING POLICY` and body
+updates lead it, then `ALTER TABLE ... UNSET` before `SET MASKING POLICY`. A new or
+REBUILT table carries its policies inline, so it is never readable unmasked, and
+a masking-only change drops no dependent view. The attachments are recorded with
+the structure and compared by the drift gate. The deploy refuses when the
+connection `role` is not in `unmasked_roles` of the policies (Snowflake would
+persist masked values on a copy), when `role` is unset, or when a policy nld did not
+create sits on a sensitive column. Other engines report the sensitive fields as
+unmasked in one warning per run.
 
 Type comparison folds ANSI aliases for every engine plus connector-specific
 aliases (e.g. Snowflake folds every integer spelling into NUMERIC and maps
 `TIMESTAMP` to `TIMESTAMP_NTZ`). Full table and DDL-builder deltas:
 `structure-deployment.md`.
+
+On PostgreSQL a backup-and-swap REBUILD runs with its post-deployment hooks
+in one transaction, so a failing constraint or hook leaves the original
+table serving with its grants and policies, and a REBUILD that would lose row
+level security or a policy the post hooks do not recreate is refused. Before
+anything changes, it is also refused when objects PostgreSQL binds to the
+table itself — views of other schemas, materialized views, policies, foreign
+keys, SQL functions, child tables, publications — would keep using the
+archived copy; the error names them (`structure-deployment.md`, "Deploy
+strategies").
 
 `reload` directives depend on the flow's incremental **state backend**, not
 the deploy connector: planning a full refresh requires a backend with
@@ -149,7 +174,10 @@ warning outcome and a manual `nld flow execute <flow> --full` is advised; statel
 active schema hosts all deploy metadata. It is required by `nld flow deploy`
 and by change files; without it, `nld structure deploy` still works, keeping
 per-target metadata in each deploy schema. Tables are auto-created; the schema
-must pre-exist.
+must pre-exist. A deploy run checks each backend table and metadata schema
+once (`EnsuredBackendTables`), and every metadata read or write the engine
+rejects raises, on every SQL engine: a failed read never passes for "nothing
+recorded yet", nor a failed write for a stored row.
 
 | Table | Owner | Grain |
 |---|---|---|

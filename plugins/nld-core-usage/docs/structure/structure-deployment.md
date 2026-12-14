@@ -40,7 +40,7 @@ structure deploy.
 | `nld/structure/deploy/structure_deploy_executor.py` | Run orchestration: scope resolution, per-structure loop, run record, summary error |
 | `nld/structure/deploy/structure_deploy_manager.py` | Per-(connection, schema) deployment logic: drift gate, change-set computation, execution, adoption |
 | `nld/structure/deploy/deploy_target_factory.py` | One manager + prefetched snapshot per (connection, schema) target; metadata backend pinning |
-| `nld/structure/deploy/deploy_snapshot.py` | Schema-wide prefetch of live structures, state rows, and the view dependency graph |
+| `nld/structure/deploy/deploy_snapshot.py` | Schema-wide prefetch of live structures, state rows, and the view dependency graph; after the prefetch a name it did not return is answered as absent without a query (only a name dropped with `forget_*` is read live again) |
 | `nld/structure/deploy/structure_diff_computer.py` | Desired-vs-actual diff (fields, characterisations, order) |
 | `nld/structure/deploy/structure_diff_ddl_statement_builder.py` | DDL generation (connector subclasses under `nld/connector/*/service/`) |
 | `nld/structure/deploy/structure_drift.py` | A−R drift classification against the intended D−R change |
@@ -53,6 +53,7 @@ structure deploy.
 | `nld/deploy/change_log_manager.py` | Change-file applied-log (`_nld_deployment_change`, `_nld_deployment_change_directive`) |
 | `nld/deploy/namespace_deploy_scope.py` | Deployment units, deploy groups, deploy targets and lock keys of a `--namespace` deploy |
 | `nld/deploy/deployment_lock_manager.py` / `deployment_scope_manager.py` | Deploy lock (`_nld_deployment_lock`) and scope record (`_nld_deployment_scope`) |
+| `nld/deploy/ensured_backend_tables.py` | `EnsuredBackendTables`: the backend tables and metadata schemas one deploy run already checked |
 | `nld/connector/base/deploy_capabilities.py` | `ConnectorDeployCapabilities` base, ANSI type aliases, `normalize_comparable_data_type` / `normalize_comparable_type_size` |
 
 ## Diff computation
@@ -97,8 +98,33 @@ with casts to the declared types, rename the old table to
 `<name>__nld_backup_<ts>` (suffix minted once per run), rename the new copy
 into place, and re-add the comparable characterisations. On an engine without
 `alter_add_primary_key` (SQLite) the primary key is declared inline in the
-rebuilt table instead. The old table is archived, never dropped. PostgreSQL performs the swap atomically in one
-transaction; other engines run per-statement.
+rebuilt table instead. The old table is archived, never dropped.
+
+On an engine declaring `rebuild_in_transaction` (PostgreSQL) the whole
+REBUILD — its statements and the structure's post-deployment hooks — runs
+in one transaction. Grants and policies stay on the archived table and only
+the post hooks put them on the rebuilt one, so readers go from the old table
+to the complete new one, and a failure at any point (a constraint, a hook)
+rolls back to the original table with its access rules. The pre-deployment
+hooks run before the transaction. Inside it, the row security of the
+archived table (row level security enabled or forced, and each policy, read
+by the structure reader's `get_row_security`) is compared with the rebuilt
+one's: a REBUILD that would lose any of it is refused and rolled back —
+declare it in the structure's `post_deployment_sql_hook`, or remove it from
+the live table.
+Other engines run per statement: a crash between the swap statements can
+leave the archived copy as the only table.
+
+A REBUILD is also refused, before anything changes and in `--preview` too,
+when objects the deploy cannot recreate are bound to the table or to a view
+it drops. PostgreSQL binds a dependent to the object, not to its name, so
+after the swap a view of another schema, a materialized view, a policy, a
+foreign key, a SQL function, a child table or a publication would keep using
+the archived copy with no error. The structure reader's
+`get_bound_dependents` lists them (engines that resolve dependents by name
+return none), leaving out what belongs to the table and the dependent views
+the deploy drops and recreates; the error names them — drop them before the
+deploy and create them again after it.
 
 `--rebuild` is the separate destructive path: `DROP TABLE IF EXISTS` (no
 CASCADE — a dependent view fails the drop loudly) + CREATE from the asset.
@@ -138,8 +164,16 @@ and leaves recreation to the next flow deploy.
 ## Metadata backend
 
 Tables are auto-created (`track_timestamps=true`); the metadata schema itself
-must pre-exist. Where the tables live depends on the configuration and the
-path:
+must pre-exist. A deploy run asks the catalog once per backend table and
+metadata schema: `EnsuredBackendTables` (`nld/deploy/ensured_backend_tables.py`)
+remembers, for that run only, what it already ensured, keyed by connection,
+schema and table — the structure executor owns one, and the flow deploy
+planner hands its own to the executor through the change set. A table
+missing at its first check is created then; an existing one is never
+altered. Every metadata read and write raises when the engine rejects it, on
+every SQL engine, so a failed read never passes for "nothing recorded yet"
+and a failed write never for a stored row. Where the tables live depends on
+the configuration and the path:
 
 - Without a `metadata_backend_connector`, each (connection, schema) target
   keeps `_nld_structure_state` / `_nld_structure_history` in its own deploy
@@ -256,8 +290,33 @@ refused when the target structure is a VIEW.
 | `alter_add_primary_key` | yes | yes | yes | yes | no (key declared inline on REBUILD) |
 | `enforce_field_order_default` | yes | no | yes | no | no |
 | `rename_column_in_place` / `rename_table_in_place` | yes | no | yes | yes | yes |
+| `rebuild_in_transaction` | yes | no | no | no | no |
+| `unique_on_primary_key` | yes | yes | no | yes | yes |
 | `comparable_characterisations` | INDEX, PRIMARY_KEY, UNIQUE | PRIMARY_KEY | PRIMARY_KEY, UNIQUE | INDEX, PRIMARY_KEY, UNIQUE | INDEX, PRIMARY_KEY, UNIQUE |
 | `default_data_type_sizes` | — | — | CHAR/CHARACTER/NCHAR (1,0), NUMERIC (38,0), TIME and the TIMESTAMP_* family (9,0), VARCHAR (16777216,0) | — | — |
+| `unsized_data_types` | — | — | — | VARCHAR | — |
+| `masking_policies` | no | no | yes | no | no |
+
+`unique_on_primary_key` says whether the engine accepts a unique constraint
+on exactly the primary key's columns. Snowflake refuses one ("Primary Key
+with the signature already exists"), so there a field-level `unique` on a
+single-column primary key is left out of the DDL, the diff and the schema
+snapshot — the primary key already declares that uniqueness. The other
+engines deploy it, so their tables carrying both constraints do not drift.
+
+**Masking policies (Snowflake).** The policy statements lead the change set
+(`CREATE MASKING POLICY IF NOT EXISTS`, `ALTER MASKING POLICY ... SET BODY`),
+then the table statements, with `UNSET` before `SET MASKING POLICY`. `FORCE` is
+never used and policies are never dropped. A new table, a replace-mode table and
+the `__nld_new` table of a REBUILD carry the policy inline in their `CREATE
+TABLE`. A REBUILD copy reads the old table through its live policy, so the
+connection role must be entitled by it as well. The structure snapshot carries
+`masking_policy` per field, left out of the hash when empty so structures that
+do not mask keep their recorded hash. The masking state of a schema is read only
+for a structure that declares a policy or whose recorded snapshot carries one.
+The refusals (role not in `unmasked_roles`, `role` unset, unsupported type,
+foreign policy on a sensitive column, policy owned by another declaration) fail
+the structure before any statement runs.
 
 All engines share the ANSI alias set (`CHARACTER VARYING→VARCHAR`,
 `DECIMAL→NUMERIC`, `INT→INTEGER`, `TIMESTAMP WITHOUT TIME ZONE→TIMESTAMP`)
@@ -290,6 +349,23 @@ column read back unsized, and a deploy then plans a size-only ALTER on every
 run — rendering the TEXT fallback (`TEXT(18, 2)` on a NUMBER column) or
 losing the scale (`NUMBER(20)`). ADD COLUMN is rendered with the declared
 length and precision.
+
+`unsized_data_types` lists the comparable types whose declared size the
+engine ignores and never reports back: DuckDB reads a declared `VARCHAR(26)`
+back as `VARCHAR`, and its `TEXT` is an alias of `VARCHAR`. Their size always
+normalizes to `(0, 0)`, so a sized or `TEXT` field redeploys unchanged
+instead of reading as a change or as drift (recorded states compare the
+same way, since the drift check normalizes both sides).
+
+**Adding a mandatory column.** ADD COLUMN carries the declared nullability
+and `default_value` on PostgreSQL, Snowflake and SQLite. A mandatory field
+without a default therefore fails on a table that has rows — the engine has
+nothing to put in them — and nothing is recorded: declare a `default_value`
+to fill them, or add the field as optional, fill it, then make it mandatory.
+DuckDB refuses an inline NOT NULL, so it adds the column with its default
+(which fills the existing rows), then sets NOT NULL; without a default, a
+check run first refuses the column over existing rows and leaves the table
+unchanged.
 
 SQLite has a single always-attached namespace: a declared schema resolves to
 `main` and a `schema.table` path to `table`, so a structure written for a

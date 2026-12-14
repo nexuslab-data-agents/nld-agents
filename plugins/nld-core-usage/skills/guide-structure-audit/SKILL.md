@@ -98,6 +98,7 @@ Helpers: `get_column(name)`, `get_columns()`, `get_column_names()`,
 | `coverage` | `AuditColumnCoverage` | Measured coverage and value-range statistics. |
 | `distribution` | `AuditDistribution \| None` | Value distribution (top-N buckets). |
 | `notes` | `str \| None` | Free-text remarks about the column. |
+| `sensitive` | `bool` | The column is characterised sensitive: its values are masked (default `False`, written only when true). |
 
 - `AuditColumnCoverage`: `non_null` (`int`), `pct` (`float`, non-null over total),
   `distinct` (`int`), `min`, `max` (numeric or temporal columns).
@@ -168,6 +169,22 @@ nld structure audit render  --name <audit> [--namespace <ns>] [--stdout]
 `render` produces a standard markdown report from the audit; by default it
 writes to a timestamped folder under `output/`, or use `--stdout` to print and
 `--override-output-folder-path` to choose the folder.
+
+## Sensitive columns
+
+A column whose structure field is characterised `sensitive` never carries a
+value in an audit:
+
+- `nld structure audit run` profiles it with `measure_values=False`: counts
+  only, no `min`/`max`, no distribution, and the column is written with
+  `sensitive: true`. The date coverage is dropped when the
+  `rec_source_extraction_tst` field is itself sensitive.
+- `nld structure audit validate` fails on an audit still holding values of a
+  sensitive column (re-run `nld structure audit run --force` to rewrite it).
+- `info` and `render` mask values with `***` and put the lock marker after the
+  column name. They resolve the structure, so they fail on an unknown one.
+- `nld docs` masks the audit payload, and hides its raw source when it holds
+  sensitive values.
 
 ## Relationship to other entities
 

@@ -4,8 +4,8 @@ description: >
   Inspect the persisted execution state of an `nld` flow from the
   shell using the `nld flow state execution` subcommand group. Use when
   the user asks "did this flow run?", "when did it last succeed?", "why
-  did it fail?", or wants the step-by-step breakdown of a specific
-  execution. Covers `get-state` (latest header), `get-history` (newest
+  did it fail?", "which period did this run serve?", or wants the
+  step-by-step breakdown of a specific execution. Covers `get-state` (latest header), `get-history` (newest
   first, optionally limited), and `get-steps` (per-execution step list,
   selected via `--latest` or `--flow-uid`). Commands render a concise
   text summary to stdout by default; pass `--format json` for the full
@@ -115,16 +115,35 @@ Under `--format json` (and in every `--output` file), the payloads are:
 | `get-history` | `{"executions": [...]}` — each entry includes its `steps`, newest first. |
 | `get-steps` | `[FlowStepExecutionInfo, ...]`. `[]` when the UID is unknown or no execution exists. |
 
-`null` fields are stripped from every payload (`exclude_none=True`).
+`null` fields are stripped from every payload (`exclude_none=True`), so
+`period_key` (the period the execution served, e.g. `2026-12-13`, `2026-W50`)
+and `scheduled_at` (the tick that served it) appear only when the run
+recorded them.
 
 Under the default `--format text`, the same data is rendered as a
-concise summary suitable for terminal reading. `get-steps` opens with an
+concise summary suitable for terminal reading. `get-state` and the
+execution overview of `get-steps` add a `Period` line when the run
+recorded one (`2026-12-13, scheduled at 2026-12-13T02:00:00+01:00`, or the
+key alone when it has no tick); `get-history` has a `period` column,
+dropped when none of the listed executions recorded one. `get-steps` opens with an
 execution overview block (flow UID, status, strategy, start/end, duration,
 rows, error) and then lists the steps in a table whose `rows`, `files`,
 `check` (data quality verdict: `PASS|WARN|FAIL|SKIP` with violations,
 observed and expected values) and `error` columns appear only when a step
 carries a value. Pipe with `--format json` when feeding the output to `jq`
 or another consumer.
+
+### The period an execution served
+
+`nld flow execute` records on each execution the period of its scheduling it
+served (`guide-scheduling` → "The period an execution serves"): the latest
+tick of its cron, the periods its predecessors recorded, the calendar it
+inherits, its declared frequency, or the `--period` it was run with
+(`how-to-execute-a-flow`). A retry at 00:20 of a flow on a daily 02:00 cron
+shows the previous day; a backfill shows the period it replayed, not the day
+it ran.
+No period is recorded for a flow no active `FlowTask` schedules, a task on
+demand, a deploy's view recreation or reload, or the state compute.
 
 ---
 
@@ -147,7 +166,8 @@ nld flow state execution get-history --name daily_sales_refresh --limit 10
 ```
 
 Useful for trend questions: "is this flow flaky?", "how often did it
-backfill?", or for surfacing the `flow_uid` of an old failed run.
+backfill?", "which day did each run serve?", or for surfacing the
+`flow_uid` of an old failed run.
 
 ### 3. Find the first failure in recent history
 
@@ -222,6 +242,17 @@ when no schema is set):
 | `_nld_execution_history` | One row per execution. Source for `get-history`. |
 | `_nld_execution_step_history` | One row per (execution, step). Joined back into `get-state` and `get-history` via `flow_uid`. |
 
+`_nld_execution_state` and `_nld_execution_history` carry the period
+columns `period_key` and `scheduled_at` when the table has them. A table
+created before them keeps working on every SQL backend: the backend leaves
+the missing columns out of its reads and writes, the run records no period
+and logs `ExecutionPeriodColumnsMissing` (`EXEC-BACKEND-103`) once, quoting
+the `ALTER TABLE … ADD COLUMN` statements that add them. Running them is
+optional and safe at any time (nullable columns, no rebuild, no index); the
+per-backend statements are in
+`${CLAUDE_PLUGIN_ROOT}/docs/flow/backends/README.md` ("Execution period
+columns").
+
 Read-only SQL fallback:
 
 ```sql
@@ -247,7 +278,8 @@ target by `determine_parameters_for_flow_definition` (composed
 - consolidated history: `<s3_root_path>/state/execution_history.json`
 
 `get-steps` is served from the same `FlowExecutionInfo` payload, so the
-step list is available too.
+step list is available too. The period fields are part of the payload; a
+file written before they existed reads them as None.
 
 ### BigQuery / Snowflake / DuckDB / SQLite
 

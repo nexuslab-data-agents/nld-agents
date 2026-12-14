@@ -6,10 +6,12 @@ description: >
   the runtime options that incremental type accepts (`--limit`/`--keys` for
   BY_KEY, `--pull-from`/`--pull-to` for BY_SOURCE_TST, `--periods` /
   `--period-from` / `--period-to` / `--limit` for BY_TARGET_PERIOD, none for
-  NO_INCREMENT), plus the common `--full` / `--with-delta` options. Use when you want to execute
-  or bound-test any nld flow (extraction, ingestion, SQL) from the shell. The
-  product-specific setup (secrets, venv, where the product lives) is layered on
-  top by the platform skill.
+  NO_INCREMENT), plus the common `--full` / `--with-delta` options and
+  `--period` (run a flow for a period of its scheduling, or backfill a range of
+  periods of a BY_TARGET_PERIOD flow). Use when you want to execute or
+  bound-test any nld flow (extraction, ingestion, SQL) from the shell, or
+  replay a past period. The product-specific setup (secrets, venv, where the
+  product lives) is layered on top by the platform skill.
 user-invocable: true
 ---
 
@@ -112,6 +114,10 @@ types deliberately differ:
 > `nld flow execute --help` — that is by design. Trust them; never gate on
 > `--help` or treat their absence from it as an error. A passthrough option that
 > does not belong to the flow's incremental type is silently dropped.
+>
+> `--period` (singular, see **Run for a period of the scheduling** below) is
+> different: a Click option of `nld flow execute`, listed in `--help`, that
+> names a period of the flow's *scheduling*, for any incremental type.
 
 ---
 
@@ -247,6 +253,61 @@ nld flow execute --name sales
 > **A failure between the delete and the insert leaves the period empty**
 > and `FAILED`; the next DELTA retries it. The two are separate statements.
 
+> **A `rolling` window ends at the period the execution serves** (see below):
+> the run's tick `scheduled_at`, else the first day of its `period_key` taken
+> as a date in the flow's `period_timezone`, else the wall clock. A run for a
+> past period rolls the window the on-time run rolled.
+
+---
+
+## Run for a period of the scheduling (`--period`)
+
+Every execution records the **period it serves** — `period_key` (e.g.
+`2026-12-13` for a daily calendar) and `scheduled_at` (the tick serving it) —
+determined automatically from the flow's `FlowTask` in the active environment
+(`NLD__ENVIRONMENT`, else `environments.default`) and its scheduling timezone:
+the latest tick of its cron at or before the start, or the periods its
+predecessors recorded. A run at 00:30 of a daily 02:00 cron serves the previous
+day. Nothing is required: a flow no active task schedules records no period,
+and a period that cannot be determined logs one warning and the run goes on
+(`guide-scheduling` → "The period an execution serves").
+
+`--period` forces it, as a backfill:
+
+```
+# run the flow for one past period (any incremental type)
+nld flow execute --name <flow-name> --period 2026-12-10
+
+# backfill a range: one run per period, in order (by_target_period only)
+nld flow execute --name <flow-name> --period 2026-12-01..2026-12-03
+```
+
+| Form | Effect |
+|------|--------|
+| `--period <key>` | One run that records that period (and its tick). The key is canonical for the task's period reference: a date (`2026-12-13`), an ISO week (`2026-W50`), a month (`2026-12`), or for an hourly calendar the local time of a tick with its offset (`2026-12-13T02:00+01:00`); a calendar key must be a period the calendar serves. |
+| `--period <from>..<to>` | Every period of the range, both ends included, in order, closed periods of the calendar skipped; stops at the first failure (the rest are `NOT RUN`) and prints one summary row per period (Period, Status, Duration). Only for a `by_target_period` flow. |
+
+Rules:
+
+- The flow needs a **period reference** in the active environment: a calendar
+  (its cron, or one it inherits from its predecessors) or a declared `daily`,
+  `weekly` or `monthly` frequency — whatever its derived cadence, since a
+  `--period` run is a manual run. It is refused when no `FlowTask` schedules
+  the flow there, when several do, or when the task has no calendar and an
+  `intraday`, `hourly`, `continuous`, `quarterly`, `yearly`, `on_demand` or
+  undeclared frequency.
+- `--period` requires `--name` and refuses `--downstream`, `--upstream` and
+  `--state-compute-only`.
+- A **single** period combines with `--full`, `--periods`, `--period-from` and
+  `--period-to`: the period is only recorded (and, for `by_target_period`,
+  rolls a `rolling` window), the other options decide what is processed. A
+  **range** refuses them, since it defines the runs.
+- Each run of a range is a normal `DELTA` of its period, so a range suits a
+  `rolling` perimeter, whose window follows the period; a `declared`
+  perimeter refuses a `DELTA` without period params, so its first run fails
+  and stops the range — replay it with `--periods` / `--period-from` instead.
+- Every refusal happens before any run.
+
 ---
 
 ## Critical rules
@@ -268,6 +329,9 @@ nld flow execute --name sales
   and `by_target_period`, each with its own meaning.)
 - Gate on `nld flow execute --help` for the passthrough options — they are
   incremental-type runtime params, absent from `--help` by design.
+- Confuse `--period` (a period of the flow's scheduling, recorded on the
+  execution) with `--periods` / `--period-from` / `--period-to` (the target
+  periods a `by_target_period` run replaces).
 
 ---
 
@@ -280,5 +344,7 @@ nld flow execute --name sales
 - Authoring a new incremental type (and its custom passthrough params, e.g.
   `--days-from`): `how-to-create-a-new-incremental-type`.
 - Connections the flow needs: `how-to-check-connections`.
-- Inspecting what a run did: `how-to-get-execution-info`,
+- The period of an execution, the scheduling calendar and `FlowTask`:
+  `guide-scheduling`.
+- Inspecting what a run did (its period included): `how-to-get-execution-info`,
   `how-to-get-incremental-info`.

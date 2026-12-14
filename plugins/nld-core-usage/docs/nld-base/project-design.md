@@ -123,7 +123,7 @@ entities from filesystem, and is held by the execution context.
 | `name` | `str` | Project name |
 | `version` | `str \| None` | Optional version string |
 | `entity_path` | `str` | Relative path to entities folder (default: `"."`) |
-| `environments` | `EnvironmentsConfig` | Named environments (connection profile + variable overrides); active env resolved by `--env` → `NLD__ENVIRONMENT` → `default`. See `guide-scheduling`. |
+| `environments` | `EnvironmentsConfig` | Named environments (connection profile, variable overrides, and `scheduling.timezone`, the IANA zone the environment's crons are evaluated in — UTC when unset); active env resolved by `--env` → `NLD__ENVIRONMENT` → `default`. See `guide-scheduling`. |
 | `properties` | `dict[str, str] \| None` | Free-form key-value metadata the core does not interpret (platform hints). |
 | `metadata_backend_connector` | `str \| None` | Connection holding the deployment metadata tables (`_nld_structure_*`, `_nld_flow_*`). Required by `nld flow deploy` and change files. See `guide-deployment`. |
 | `variables` | `dict[str, str]` | Jinja variables for SQL hooks (structure and flow `pre/post` hooks). An `NLD__VAR__<NAME>` environment variable overrides `<name>`. |
@@ -206,6 +206,8 @@ environments:                  # optional — see guide-scheduling
         schema_name: opendata_dev
     prd:
       connection_profile: default
+      scheduling:
+        timezone: Europe/Paris # crons of prd evaluated in this zone (UTC when unset)
 properties:                    # optional — free-form platform metadata
   data_domain: clh
 ```
@@ -232,7 +234,7 @@ is what lets a wildcard win over a broader exact key, so with both `.` and
 |-------|--------|-------|
 | `structure` | `default_connection_name`, `database_name`, `schema_name` (all three required), `tags` | `StructureNamespaceMapping` |
 | `flow` | `default_state_backend_connector` (a connection name, or `{primary, secondary}`) | `FlowNamespaceMapping` |
-| `scheduling` | `max_attempts` (1–10, default 1), `alerting` | `SchedulingNamespaceMapping` |
+| `scheduling` | `max_attempts` (1–10, default 1), `alerting`, `read_builder_check` (`warning`, `error`, `off`; default `warning`) | `SchedulingNamespaceMapping` |
 | `folder` | `true` / `false` — exact, non-root keys only | collected into `Project.folder_namespaces` |
 | `deploy` | `unit` (bool) and/or `group` — at least one, exact (non-wildcard) keys only, applied to the declaring namespace without hierarchy resolution; a group needs at least two members | `DeployNamespaceMapping`, collected into `Project.deploy_namespace_config` — `unit: true` allows `--namespace` deploys of that namespace (opt-in), the namespaces sharing a group always deploy together (see `flow-deployment.md` §4b) |
 
@@ -244,11 +246,14 @@ project as `structure_namespace_config`, `flow_namespace_config` and
 unknown facet name raises rather than being ignored.
 
 The `structure` mapping a namespace resolves to is the deploy target of its
-structures (connection, database, schema) and the schema SQL flows read them
-from. Deploying, profiling (`nld structure audit run`) or rendering SQL over a
-structure whose namespace resolves to no mapping fails with `Namespace '<ns>'
-not found in structure config`. Its `tags` are added to every structure whose
-namespace resolves to that mapping.
+structures (connection, database, schema), the schema SQL flows read them
+from, and the schema a SQL or seed flow writes its target into unless its
+`target_schema` parameter overrides it. Deploying, profiling
+(`nld structure audit run`) or rendering SQL over a structure whose namespace
+resolves to no mapping fails with `No structure mapping found for namespace
+'<ns>'`, which says to declare a `structure` entry for the namespace, a parent
+or `.` in the `namespaces` block and lists the mapped namespaces. Its `tags`
+are added to every structure whose namespace resolves to that mapping.
 
 #### The `scheduling` facet: retries and alerting
 
@@ -271,11 +276,19 @@ namespace alert:
 Secrets never live in the project file: each transport reads them from
 `NLD__ALERTING__<TRANSPORT>__<SETTING>` (`NLD__ALERTING__SLACK__WEBHOOK_URL`,
 `NLD__ALERTING__TELEGRAM__BOT_TOKEN`), and a transport whose secret is absent is
-silently disabled. Resolution walks past levels that declare no `alerting`, so a
+silently disabled. A failed delivery is logged with the transport's secrets
+masked, never raised. Resolution walks past levels that declare no `alerting`, so a
 root declaration covers every namespace until one declares its own. Unknown
 transport names, and settings keys a built-in transport does not accept, fail
 the project load; the settings of a transport registered through
 `flow.additional_alert_transports` are checked when a flow first builds it.
+
+`read_builder_check` sets the severity of the `nld scheduling validate` check
+`read_builder_not_predecessor`. That check reports a flow-triggered task whose
+flow reads a structure built by a scheduled task that does not run before it.
+Use `warning` (the default), `error` to fail validation, or `off`. Like
+`alerting`, resolution walks past the levels that do not declare it (see
+`guide-scheduling`).
 
 ## 5. StandardTask
 

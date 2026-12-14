@@ -168,6 +168,7 @@ type. This is the primary interface used by application code to access entities.
 | `business_dictionary` | `BusinessDictionary` | `business/dictionary` | parents | Vocabulary |
 | `structure_owner` | `StructureOwner` | `governance/structure` | parents | Governance |
 | `flow_owner` | `FlowOwner` | `governance/flow` | parents | Governance |
+| `masking_policy` | `MaskingPolicy` | `governance/masking_policy` | parents | Governance |
 
 Seed CSV files live in a `seeds/` folder next to the entity folders without
 being an entity type (`seeds/<ns path>/<structure>.csv`).

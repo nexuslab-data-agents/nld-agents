@@ -47,6 +47,7 @@ project-local path. If not found, read the bundled copy.
 | Understanding dynamic class resolution | "Structure Inheritance & Dynamic Class Resolution" |
 | Working with PostgreSQL-specific structures | "PostgreSQLStructure" |
 | Adding field characterisations | "Field Characterisations", "Standard Field Characterisation Definitions" |
+| Marking personal data (`sensitive`, masked in every nld output and by a Snowflake masking policy, attribute `masking_policy`) | `field-characterisation.md` "3.6 Governance" |
 | Understanding tags and metadata | "Tags", "Business Metadata" |
 | Column order enforcement (`enforce_field_order`) and deployment SQL hooks (`pre_deployment_sql_hook` / `post_deployment_sql_hook`) | "Structure Root Properties"; behavior in `structure-deployment.md` |
 | Generating a view structure from its flow (`generation_metadata`) | "Generated Structures" |

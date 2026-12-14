@@ -199,6 +199,12 @@ For each field, walk these in order:
    at most one field; if two fields compete, pick the better-supported one and
    note the runner-up.
 
+10. **Mark personal data `sensitive`.** On top of the functional
+    characterisation, propose `sensitive` for personal data: names, first
+    names, personal addresses, emails, phone numbers, birth dates, national
+    identifiers. An audit column with `sensitive: true` has no distribution by
+    design: judge it from its coverage and distinct count.
+
 ---
 
 ## The report

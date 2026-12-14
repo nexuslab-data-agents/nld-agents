@@ -98,6 +98,35 @@ read step rows from `*_execution_step_history` filtered on `flow_uid`.
 The file and artifact backends (local, S3) persist steps inline (JSON / a
 JSON column) and rehydrate them on read.
 
+### Execution period columns
+
+Every execution records the period it serves, `period_key` and
+`scheduled_at` (see `guide-scheduling`), in `_nld_execution_history` and
+`_nld_execution_state`; `_nld_execution_step_history` has no period. A table
+created by an nld-core version without them keeps working: each SQL backend
+(`SQLExecutionPeriodColumnsMixin`, `core/nld/flow/execution/table_columns.py`)
+reads the columns of both tables once per process and leaves the period
+fields a table lacks out of its reads and writes. Such a run records no period
+and logs `ExecutionPeriodColumnsMissing` (`EXEC-BACKEND-103`) once, with the
+statements for the missing columns. nld-core runs no DDL on these tables at
+run time.
+
+The upgrade is optional and can run at any time, before or after the version
+change. It adds nullable columns, never recreates a table and creates no index.
+A table created by a version with the columns already has them (before
+`ts_inserted_at` / `ts_updated_at`; an upgraded table has them after — every
+statement names its columns, so the order does not matter). On each of the two
+tables:
+
+| Backend | Statements |
+|---------|------------|
+| PostgreSQL | `ALTER TABLE <schema>.<table> ADD COLUMN IF NOT EXISTS period_key TEXT;` and `ALTER TABLE <schema>.<table> ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMPTZ;` — a catalog-only change under a short lock, so set a `lock_timeout` |
+| DuckDB | `ALTER TABLE <schema>.<table> ADD COLUMN IF NOT EXISTS period_key VARCHAR;` and `... ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMPTZ;` |
+| SQLite | `ALTER TABLE <table> ADD COLUMN period_key TEXT;` and `ALTER TABLE <table> ADD COLUMN scheduled_at TIMESTAMPTZ;`, only for a missing column (no `IF NOT EXISTS`) |
+| Snowflake | `ALTER TABLE <schema>.<table> ADD COLUMN IF NOT EXISTS period_key TEXT;` and `... ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMP_TZ;` |
+| BigQuery | `ALTER TABLE <dataset>.<table> ADD COLUMN IF NOT EXISTS period_key STRING;` and `... ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMP;` |
+| local / S3 files | nothing: a file written without the fields reads them as None |
+
 ### Incremental backend
 
 `compute` (preview) resolves the next run's processing state in memory

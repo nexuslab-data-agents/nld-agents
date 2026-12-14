@@ -9,7 +9,7 @@ characterisations are written in YAML files.
 
 1. [Overview](#1-overview)
 2. [Core Classes](#2-core-classes)
-3. [Default Characterisations Implemented in Code](#3-default-characterisations-implemented-in-code)
+3. [Default Characterisations Implemented in Code](#3-default-characterisations-implemented-in-code) (governance: 3.6, allowed attributes: 3.7)
 4. [Common Characterisations](#4-common-characterisations)
 5. [Adding a New Characterisation](#5-adding-a-new-characterisation)
 6. [The Effective Catalogue, Project-Declared Definitions, and Validation](#6-the-effective-catalogue-project-declared-definitions-and-validation)
@@ -115,7 +115,42 @@ either user column.
 | `exclude_from_upsert_match` | No | Field is updated on upsert but excluded from the change detection (`IS DISTINCT FROM`) check. |
 | `exclude_from_upsert_update` | No | Field is excluded from both `UPDATE SET` and change detection on upsert (insert-only field). |
 
-#### 3.6 Allowed attributes
+#### 3.6 Governance
+
+| Name | Single per structure | Description |
+|------|:--------------------:|-------------|
+| `sensitive` | No | Field holds sensitive or personal data. nld masks its values wherever it shows or persists row values. On Snowflake, the deploy also protects the column with a masking policy. Its only attribute is `masking_policy`. |
+
+What nld masks for a sensitive field (a field with a sensitive nested sub-field
+is sensitive too, because the column holds its nested values):
+
+- `nld structure audit run` profiles the column without its values: counts only
+  (`non_null`, `pct`, `distinct`), no `min`/`max`, no distribution. The column is
+  written with `sensitive: true`.
+- `nld structure audit info`, `render` and the `nld docs` site show `***` for
+  any value, and the lock marker 🔒 after the column name.
+- Data quality results hide the `observed` value of a check on the column.
+
+`nld structure generate` copies the characterisation to the passthrough fields
+of a generated view structure. Marking a field sensitive is a metadata-only
+structure edit for the nld outputs: no flow reload. On Snowflake the deploy
+also attaches a masking policy to the column (DDL, see `guide-governance`
+"Masking policies"), so marking a field sensitive there runs an `ALTER TABLE`.
+BigQuery policy tags are not covered yet.
+
+The optional attribute `masking_policy` names the `masking_policy` governance
+entity that protects the column. Without it, the nearest `default: true`
+policy of the namespace hierarchy applies:
+
+```yaml
+characterisations:
+  - name: sensitive_name
+    characterisation: sensitive
+    attributes:
+      masking_policy: strict
+```
+
+#### 3.7 Allowed attributes
 
 The attribute keys recognized today are:
 
