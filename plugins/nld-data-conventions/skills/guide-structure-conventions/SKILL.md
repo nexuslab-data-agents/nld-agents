@@ -19,7 +19,8 @@ ordering, templates, and layer-specific rules.
 Activate this guide when the agent is:
 - Creating or modifying structure YAML files
 - Naming a table or view in any layer (business prefixes: `r_` referential,
-  `f_` fact, `m_` mart, `w_` working, `p_` parameter, `t_` technical;
+  `f_` fact, `m_` mart, `w_` working, `p_` parameter, `t_` technical,
+  `dq_` data quality findings;
   consumer: `dim_`/`dtm_`; display views: `v_<table>`)
 - Defining primary keys, business keys, or unique constraints
 - Ordering fields in a structure definition
@@ -62,7 +63,9 @@ miss). See the "Table Naming by Layer" and "Auxiliary Structures" tables in
 - Auxiliary (business & consumer): display view = underlying table name prefixed
   `V_` (`v_<table>`); `W_` work/temporary table; `P_` parameter table
   (manually-curated master / mapping data, e.g. a cross-source id map); `T_`
-  technical table (logging/monitoring)
+  technical table (logging/monitoring); `DQ_` data quality table (the data
+  quality issues detected on the data, one row per finding: every table of
+  detected issues takes `DQ_`, never `T_`)
 - Raw/refined layers keep their layer prefixes (`raw_`, `refined_`,
   `v_raw_*_latest`, `v_refined_*`)
 
