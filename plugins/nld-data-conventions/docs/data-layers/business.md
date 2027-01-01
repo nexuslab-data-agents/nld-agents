@@ -34,6 +34,7 @@ The standard business-layer table naming rule — one prefix per table kind:
 | `W_`          | Working table          | Temporary table used during processing. **Optional**: transient, never exposed or consumed downstream.                  |
 | `P_`          | Parameter table        | Manually-maintained data: curated master data, seeds carrying a fixed referential, or calculation parametrization.      |
 | `T_`          | Technical table        | Logging / monitoring tables.                                                                                             |
+| `DQ_`         | Data quality table     | Data quality issues detected on the data: one row per finding, with its rule, evidence and status.                       |
 | `V_<TABLE>`   | Display view           | Exposure surface of a table to the next layer (`V_R_*`, `V_F_*`, `V_M_*`).                                               |
 
 Full naming pattern: `{PREFIX}_{DOMAIN}_{DESCRIPTION}`. `{DOMAIN}` is a short
@@ -44,8 +45,8 @@ satellite tables extend the root name (`r_video_game_genre`,
 `r_video_game_platform`). Formulas are written in uppercase for readability;
 physical PostgreSQL objects are lowercase (`r_fr_legal_unit_activity`).
 
-Display views, working tables, parameter tables and technical tables are also
-listed in
+Display views, working tables, parameter tables, technical tables and data
+quality tables are also listed in
 [Structure Convention — Auxiliary Structures](../structure/structure-convention.md#auxiliary-structures-business--consumer),
 shared with the consumer layer.
 

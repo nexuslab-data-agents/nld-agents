@@ -33,7 +33,7 @@ The consumer layer distinguishes two main kinds of tables:
 `HR`). `{DESCRIPTION}` is a concise, business-meaningful name.
 
 Auxiliary tables (display views, temporary work tables, parameter tables,
-technical tables) follow the rules listed in
+technical tables, data quality tables) follow the rules listed in
 [Structure Convention — Auxiliary Structures](../structure/structure-convention.md#auxiliary-structures-business--consumer).
 
 ### Examples

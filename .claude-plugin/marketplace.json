@@ -18,7 +18,7 @@
       "name": "nld-data-conventions",
       "source": "./plugins/nld-data-conventions",
       "description": "Data conventions for NLD projects \u2014 data layers, structures and fields (naming, characterisations, ordering rules) and SQL writing rules",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "author": {
         "name": "NexusLab Data"
       }

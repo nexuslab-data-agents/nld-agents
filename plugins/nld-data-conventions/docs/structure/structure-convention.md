@@ -148,6 +148,7 @@ These rules apply to the business **and** consumer layers.
 | Working table         | Temporary table used during processing. **Optional**: transient, may be truncated/rebuilt at every run, has no display view, is never granted to consumers and never consumed downstream. | `W_{DOMAIN}_{DESCRIPTION}`                         |
 | Parameter table       | Table maintained manually by Data Engineers, for technical or business needs: manually-curated master data (e.g. units of measure), seeds carrying a fixed referential, or calculation parametrization (thresholds, rates, mapping values). | `P_{DOMAIN}_{DESCRIPTION}` (e.g. `P_CUS_TENANT_DATA_RANGE`, `P_CUS`, `P_UOM`) |
 | Technical table       | Table for technical needs such as logging or monitoring.                                                                                                              | `T_{DOMAIN}_{DESCRIPTION}` (e.g. `T_LOG_RUN`, `T_LOG_INC`) |
+| Data quality table    | Table holding the data quality issues detected on the data: one row per finding (the rule that detected it, the rows or keys concerned, the evidence, its status). Every table of detected data quality issues takes this prefix, never `T_`. A finding's settings (rules, alerting) are parameter tables (`P_`). | `DQ_{DOMAIN}_{DESCRIPTION}` (e.g. `DQ_COMPANY_INCOHERENCE`) |
 
 The structure of a view over a **single source** is generated with
 `nld structure generate`, not extracted from the database. See
