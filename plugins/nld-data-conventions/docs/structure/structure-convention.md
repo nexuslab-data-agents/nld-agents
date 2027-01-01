@@ -18,7 +18,7 @@ The business key (primary key / business identifier) must always be the **first 
 This ensures:
 - Consistent field ordering across all structures
 - The business key is immediately visible when reading the structure
-- SQL `SELECT *` outputs start with the identifying column
+- The SQL that lists the fields in the order of the structure starts with the identifying column
 
 **Example**:
 
@@ -80,8 +80,9 @@ both are still declared: a primary key alone is not enough.
 | `raw_*` (loaded from `raw_json_*`) | TABLE | `raw_standard_tracking` + `raw_dlt_tracking_excluded_from_upsert_update` |
 | `v_raw_*_latest` | VIEW | `raw_standard_tracking` |
 | `refined_*` | TABLE | `refined_standard_tracking` |
-| business | TABLE | `nld_standard_tracking` |
-| consumer | VIEW | `nld_standard_tracking` |
+| `v_refined_*` | VIEW | `refined_standard_tracking` |
+| business | TABLE, and its `V_` views | `nld_standard_tracking` |
+| consumer | TABLE (`DIM_` / `DTM_`), and its `V_` views | `nld_standard_tracking` |
 
 > **dlt tracking on the raw layer.** The dlt bookkeeping fields (`_dlt_id`,
 > `_dlt_load_id`) must not drive UPSERT change detection on a `raw_*` table
@@ -91,7 +92,7 @@ both are still declared: a primary key alone is not enough.
 > `exclude_from_upsert_update`) for `raw_*` tables loaded from `raw_json_*`.
 > Keep the plain `raw_dlt_tracking` on `raw_json_*` (the dlt ingestion target).
 > When a source has no `raw_json_*` layer and the `raw_*` table is itself the
-> dlt ingestion target (e.g. bulk-file products), keep the plain
+> dlt ingestion target (e.g. bulk-file sources), keep the plain
 > `raw_dlt_tracking`.
 
 ## Tags
@@ -103,7 +104,7 @@ both are still declared: a primary key alone is not enough.
 ## Table Naming by Layer
 
 The following naming rules apply to the **business** ("Gold") and **consumer**
-("Platinum") layers. Acquisition layers (`source_`, `landing_`, `raw_json_`,
+("Platinum") layers. The layers before them (`source_`, `landing_`, `raw_json_`,
 `raw_`, `v_raw_*_latest`, `refined_`) follow their own conventions documented
 in the [Raw Layer](../data-layers/raw.md) and
 [Refinement Layer](../data-layers/refinement.md) pages.
@@ -143,7 +144,11 @@ These rules apply to the business **and** consumer layers.
 
 | Structure type        | Description                                                                                                                                                           | Naming convention                                  |
 |-----------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------|
-| Display view          | View exposing a table to downstream consumers (typically the next layer). Prefixes the underlying table name with `V_` (e.g. `V_R_FR_LEGAL_UNIT_ACTIVITY`, `V_F_FR_PROPERTY_VALUES`, `V_DIM_FR_LEGAL_UNIT_ACTIVITY`); a specific name may be used when the view filters or derives from the data. A view selects only structures of its own data product: data read from another product goes into a table named by its layer's table convention. | `V_<TABLE_NAME>`                                   |
+| Display view          | View exposing a table to downstream consumers (typically the next layer). Prefixes the underlying table name with `V_` (e.g. `V_R_FR_LEGAL_UNIT_ACTIVITY`, `V_F_FR_PROPERTY_VALUES`, `V_DIM_FR_LEGAL_UNIT_ACTIVITY`); a specific name may be used when the view filters or derives from the data. A view selects only structures of its own nld project: data read from another project goes into a table named by its layer's table convention. | `V_<TABLE_NAME>`                                   |
 | Working table         | Temporary table used during processing. **Optional**: transient, may be truncated/rebuilt at every run, has no display view, is never granted to consumers and never consumed downstream. | `W_{DOMAIN}_{DESCRIPTION}`                         |
 | Parameter table       | Table maintained manually by Data Engineers, for technical or business needs: manually-curated master data (e.g. units of measure), seeds carrying a fixed referential, or calculation parametrization (thresholds, rates, mapping values). | `P_{DOMAIN}_{DESCRIPTION}` (e.g. `P_CUS_TENANT_DATA_RANGE`, `P_CUS`, `P_UOM`) |
 | Technical table       | Table for technical needs such as logging or monitoring.                                                                                                              | `T_{DOMAIN}_{DESCRIPTION}` (e.g. `T_LOG_RUN`, `T_LOG_INC`) |
+
+The structure of a view over a **single source** is generated with
+`nld structure generate`, not extracted from the database. See
+`nld-core-usage:guide-structures`.

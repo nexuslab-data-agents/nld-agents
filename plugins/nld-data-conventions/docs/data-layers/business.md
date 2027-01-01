@@ -4,26 +4,21 @@
 
 The **business layer** — also referred to as the **Gold** layer or **Business
 Data Store** — contains data that has been cleaned, conformed and joined
-according to business rules. It consumes refined data produced by acquisition
-products and exposes business-meaningful entities (reference data, facts) ready
-to be aggregated by the consumer layer.
+according to business rules. It consumes refined data and exposes
+business-meaningful entities (reference data, facts) ready to be aggregated by
+the consumer layer.
 
 ```
-Refined (acquisition)  →  Business (Gold)  →  Consumer (Platinum)
+Refined  →  Business (Gold)  →  Consumer (Platinum)
 ```
-
-Business products in this repository live under `<domain>/business/<product>/`
-and follow the layout the platform describes under "Data Business Product"
-(the `platform-guide-architecture` skill of the private `nld-data-platform`
-plugin; the layout itself is platform-specific and lives there, not here).
 
 ## Position in the Pipeline
 
-- **Inputs**: refined entities exposed by upstream acquisition products
+- **Inputs**: refined entities of the sources
   (referenced via the `predecessors` section of each business flow YAML).
 - **Outputs**: business tables (reference / fact) and their display views,
   consumed by Platinum-layer datamarts and dimensions.
-- **Implementation**: pure SQL flows (`assets/<sub_product>/flows/*.{sql,yaml}`).
+- **Implementation**: pure SQL flows (`assets/<ns>/flows/*.{sql,yaml}`).
   No Python code runs in the business layer.
 
 ## Table Naming
@@ -167,7 +162,7 @@ context.
 - A consumer asking *"how many X happened between date A and date B"*
   expects this table.
 
-**Examples** (illustrative — actual names depend on the product):
+**Examples** (illustrative — actual names depend on the domain):
 
 - `F_HR_JOB_APPLICATION` — one row per job application event, with applicant
   id, job offer id, application timestamp.
@@ -239,7 +234,7 @@ in one of three shapes:
   split it: keep the descriptive part as `R_…` and emit the events as
   `F_…` rows referencing it.
 
-### Examples in This Repository
+### More Examples
 
 - `R_FR_LEGAL_UNIT_ACTIVITY` — referential list of legal-unit activity codes.
 - `R_FR_LEGAL_UNIT_STAFF_RANGE` — referential list of staff-range buckets.
@@ -257,29 +252,30 @@ underlying table name with `V_` (e.g. `V_R_FR_LEGAL_UNIT_ACTIVITY` for
 `R_FR_LEGAL_UNIT_ACTIVITY`). When the view filters or derives from the data, a
 more specific name may be defined.
 
-A view selects only structures of its own data product. PostgreSQL ties a view
-to every object it reads, so a view reading another product's table or view
+A view selects only structures of its own nld project. PostgreSQL ties a view
+to every object it reads, so a view that reads a table or view of another project
 blocks the deployments that rebuild or drop that object. Data read from another
-product goes into a table named by its layer's table convention (e.g. `W_` in the
+project goes into a table named by its layer's table convention (e.g. `W_` in the
 business layer, `DIM_` in the consumer layer), never a view.
 
 ## Templates
 
-Business tables use the `nld_standard_tracking` template (see
+Business tables and their display views use the `nld_standard_tracking` template (see
 [Structure Convention — Templates by Layer](../structure/structure-convention.md#templates-by-layer)).
 
 ## Files Required
 
 For each business entity:
 
-| File          | Path                                                          | Purpose              |
-|---------------|---------------------------------------------------------------|----------------------|
-| Flow YAML     | `assets/<sub_product>/flows/r_<entity>.yaml`                  | Flow configuration   |
-| SQL           | `assets/<sub_product>/flows/r_<entity>.sql`                   | Transformation SQL   |
-| Structure     | `assets/<sub_product>/structure/r_<entity>.yml`               | Table schema         |
-| View flow YAML| `assets/<sub_product>/flows/v_r_<entity>.yaml` *(optional)*   | Display view config  |
-| View SQL      | `assets/<sub_product>/flows/v_r_<entity>.sql` *(optional)*    | Display view SQL     |
+| File           | Path                                                  | Purpose                |
+|----------------|-------------------------------------------------------|------------------------|
+| Flow YAML      | `assets/<ns>/flows/r_<entity>.yaml`                   | Flow configuration     |
+| SQL            | `assets/<ns>/flows/r_<entity>.sql`                    | Transformation SQL     |
+| Structure      | `assets/<ns>/structure/r_<entity>.yml`                | Table schema           |
+| View flow YAML | `assets/<ns>/flows/v_r_<entity>.yaml` *(optional)*    | Display view config    |
+| View SQL       | `assets/<ns>/flows/v_r_<entity>.sql` *(optional)*     | Display view SQL       |
+| View structure | `assets/<ns>/structure/v_r_<entity>.yml` *(optional)* | View schema, generated |
 
-> Paths assume the namespace-folder layout (`<sub_product>` declared with `folder: true`
+> Paths assume the namespace-folder layout (`<ns>` declared with `folder: true`
 > in `nld_project.yml`). A namespace without `folder: true` is stored type first, under
-> `assets/flows/<sub_product>/…` and `assets/structure/<sub_product>/…` instead.
+> `assets/flows/<ns>/…` and `assets/structure/<ns>/…` instead.

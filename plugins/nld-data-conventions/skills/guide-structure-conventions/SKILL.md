@@ -50,6 +50,8 @@ Activate this guide when the agent is:
   `ts_src_extracted_at` (the raw layer keeps one record per extraction, so the
   business key alone is not unique; `ts_src_extracted_at` is
   `exclude_from_upsert_match` so UPSERT still matches on the business key)
+- The structure of a single-source view is generated (`nld structure generate`),
+  not extracted
 
 **Structure naming by type** — the prefix encodes what a table *is* (a separate
 convention from the column-content prefixes in `guide-field-conventions`; easy to
