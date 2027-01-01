@@ -7,7 +7,7 @@ Field characterisations are metadata annotations applied at the **column level**
 1. **Semantic tagging** — identify the role of a field (e.g., insertion timestamp, deletion flag, DLT identifier)
 2. **Framework behavior control** — drive UPSERT behavior (exclude fields from match or update)
 
-**Technical** characterisations (record tracking, dlt, ingestion, UPSERT control) are defined inside field templates, which are then included via structure templates: never repeat them in a structure file. **Business** characterisations (`references`, `free_text`, `url`, `amount_in_cur`, …) are declared on the field itself in the structure file.
+**Technical** characterisations (record tracking, dlt, ingestion, UPSERT control) are defined inside field templates, which are then included via structure templates: never repeat them in a structure file. **Business** characterisations are declared on the field itself in the structure file: take them from the common set of `nld-core-usage:guide-structures` (`field-characterisation.md` §4, with ready-made definitions in `field_characterisations/`) before you invent a name.
 
 ## Field Characterisations Reference
 
@@ -40,9 +40,31 @@ These characterisations tag fields that support soft-delete patterns.
 
 | Characterisation | Column Name | Data Type | Default | Description |
 |-----------------|-------------|-----------|---------|-------------|
-| `rec_deletion_flag` | `fl_deleted` | BIGINT | 0 | Deletion flag (1 = deleted) |
+| `rec_deletion_flag` | `fl_deleted` | BIGINT, INT or BOOLEAN | `0` or `FALSE` | Deletion flag, see [Types of `fl_deleted`](#types-of-fl_deleted) |
 | `rec_deletion_tst` | `ts_deleted_at` | TIMESTAMP WITH TIME ZONE | | When the record was logically deleted |
 | `rec_deletion_by` | `ds_deleted_by` | CHARACTER VARYING | | User/process that deleted the record |
+
+#### Types of `fl_deleted`
+
+`fl_deleted` is the one `fl_` column that may be numeric. Its type decides its
+values, its default and its filter:
+
+| Type | Values | Default | Filter on live rows | Needed by, with nld-core 0.1.4a0 |
+|---|---|---|---|---|
+| BIGINT or INT | `0` / `1` | `0` | `FL_DELETED = 0` | `DEDUPLICATED_SELECT`, which renders `<flag> = 0` |
+| BOOLEAN | `FALSE` / `TRUE` | `FALSE` | `FL_DELETED = FALSE` | `UPSERT_LOGICAL_DELETE`, which renders `SET <flag> = TRUE` and `COALESCE(<flag>, FALSE) = FALSE` |
+
+- BIGINT and INT follow the same rules.
+- nld-core 0.1.4a0 writes these literals whatever the type of the column. On
+  PostgreSQL the wrong type fails: there is no implicit cast between a number
+  and a boolean. With this version, one table cannot be both the target of an
+  `UPSERT_LOGICAL_DELETE` and the source of a `DEDUPLICATED_SELECT`.
+- The default of the field template matches the type: PostgreSQL refuses
+  `DEFAULT 0` on a BOOLEAN.
+- The flag keeps the same type along the layers, or the flow converts it
+  explicitly: `FL_DELETED = 1` gives a BOOLEAN,
+  `CASE WHEN FL_DELETED THEN 1 ELSE 0 END` gives a number. PostgreSQL has no
+  cast between BIGINT and BOOLEAN.
 
 ### Source System Tracking
 
@@ -111,6 +133,9 @@ the structure's own field (not in a field template). Its only attribute is
 protects the column on Snowflake; without it the default policy of the
 namespace applies.
 
+Never quote a value of a `sensitive` column in a markdown file (audit report,
+documentation): nld masks its own outputs, not text written by hand.
+
 Which fields to mark:
 
 - personal data of natural persons: names, first names, personal addresses,
@@ -159,6 +184,8 @@ field:
   - rec_deletion_flag
 override_existing_field_on_characterisation: rec_deletion_flag
 ```
+
+For a BOOLEAN flag: `data_type: BOOLEAN`, `default: FALSE`.
 
 ### `source_characterisation` (Lineage)
 

@@ -33,24 +33,24 @@ Activate this guide when the agent is:
 
 **Column naming** — all columns use semantic prefixes:
 - `cd_` (code), `ds_` (description/string), `dt_` (date), `ts_` (timestamp)
-- `fl_` (flag/boolean), `nb_` (count), `yr_` (year), `id_` (numeric identifier), `num_` (number)
+- `fl_` (flag/boolean; `fl_deleted` may also be BIGINT or INT), `nb_` (count), `yr_` (year), `id_` (numeric identifier), `num_` (number)
 - `amt_` (monetary amount), `val_` (score or rating)
 - **`id_` vs `cd_`**: a field is never both. `id_<entity>` = a purely technical identifier, always numeric. `cd_<x>` = an identifier or code held as a string, readable by a human or technical (slug, category, UUID, postal code). Neither takes an `_id` suffix: `cd_<x>_id` and `id_<x>_id` are invalid. In a referential the composite key is a code (`cd_genre = 'igdb-31'`) and each numeric source id is `id_igdb_genre`.
 - **Full word of a prefix**: allowed only with that prefix. `cd_postal_code` is valid; `cd_street_number` is not (`number` goes with `num_`: `num_street`). Exception: `ds_` is generic and may hold any word (`ds_release_date_src` is valid)
 - **Arrays**: element prefix + plural name (`id_genres` for numeric ids, `cd_genres` for string codes)
 - Source/Landing/Raw layers keep original source names (no prefix, no translation)
-- Refined layer is the translation boundary — all names in English with prefixes
+- Refined layer is the translation boundary — all names in English with prefixes; the root dictionary is in English, the dictionary of a source's namespace in the language of the source
 - Source timestamps must map to template fields (`ts_src_inserted_at`, `ts_src_updated_at`), never custom columns
 
-**Field characterisations** — technical ones live in field templates, business ones (`references`, `free_text`, `url`, …) on the field in the structure file:
+**Field characterisations** — technical ones live in field templates, business ones (the common set of `nld-core-usage:guide-structures`) on the field in the structure file:
 - Record lifecycle: `rec_insert_tst`, `rec_insert_by`, `rec_last_update_tst`, `rec_last_update_by`
   (the framework never fills the two `_by` columns, but it keeps `rec_insert_by`
   out of the UPSERT `UPDATE SET`)
-- Logical deletion: `rec_deletion_flag`, `rec_deletion_tst`, `rec_deletion_by`
+- Logical deletion: `rec_deletion_flag`, `rec_deletion_tst`, `rec_deletion_by`; `fl_deleted` is BIGINT, INT or BOOLEAN, each with its own default and filter
 - Source tracking: `rec_source_extraction_tst`, `rec_source_insert_tst`, `rec_source_last_update_tst`
 - Data format: `epoch_ms` (timestamp as Unix epoch milliseconds)
 - UPSERT control: `exclude_from_upsert_match`, `exclude_from_upsert_update`
-- Governance: `sensitive` — personal or sensitive data, masked by nld in every output that shows or persists row values (audits, `nld docs`, quality results); mark it in every layer the column reaches; on Snowflake the deploy attaches the `masking_policy` attribute's policy (or the namespace default) to the column
+- Governance: `sensitive` — personal or sensitive data, masked by nld in every output that shows or persists row values (audits, `nld docs`, quality results); mark it in every layer the column reaches; on Snowflake the deploy attaches the `masking_policy` attribute's policy (or the namespace default) to the column; never quote one of its values in a markdown file
 
 ## Cross-References
 

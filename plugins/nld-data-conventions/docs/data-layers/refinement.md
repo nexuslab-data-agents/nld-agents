@@ -31,16 +31,16 @@ Summary of prefixes: `cd_` (code), `ds_` (description), `dt_` (date), `ts_` (tim
 For fields requiring transformation or validation, keep both the raw source value and the transformed value. The source value uses a `_src` suffix:
 
 ```sql
-, tranche_effectifs AS cd_staff_range_src          -- Raw source value (as-is)
-, coalesce(tranche_effectifs, '#') AS cd_staff_range  -- Cleaned/transformed value
+, TRANCHE_EFFECTIFS AS CD_STAFF_RANGE_SRC          -- Raw source value (as-is)
+, COALESCE(TRANCHE_EFFECTIFS, '#') AS CD_STAFF_RANGE  -- Cleaned/transformed value
 ```
 
 ```sql
-, unite_purgee AS fl_purged_status_src             -- Raw string value
+, UNITE_PURGEE AS FL_PURGED_STATUS_SRC             -- Raw string value
 , CASE
-    WHEN lower(unite_purgee) IN ('true','t','1') THEN true
-    ELSE false
-  END AS fl_purged_status                           -- Transformed boolean
+    WHEN LOWER(UNITE_PURGEE) IN ('true','t','1') THEN TRUE
+    ELSE FALSE
+  END AS FL_PURGED_STATUS                           -- Transformed boolean
 ```
 
 This pattern enables:
@@ -57,58 +57,53 @@ so the pair reads source → transformation at a glance.
 
 ### Simple Rename
 ```sql
-code AS cd_siren
+CODE AS CD_SIREN
 ```
 
 ### String to Boolean
 ```sql
 CASE
-  WHEN lower(flag_field) IN ('true','t','1','yes','y') THEN true
-  WHEN lower(flag_field) IN ('false','f','0','no','n') THEN false
-END AS fl_is_active
+  WHEN LOWER(FLAG_FIELD) IN ('true','t','1','yes','y') THEN TRUE
+  WHEN LOWER(FLAG_FIELD) IN ('false','f','0','no','n') THEN FALSE
+END AS FL_IS_ACTIVE
 ```
 
 ### String to Date with Bounds
 ```sql
-LEAST(
-  coalesce(
+-- Date between 1900 and 2099 that exists in the calendar
+CASE
+  WHEN DATE_FIELD ~ '^(19|20)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$' THEN
     CASE
-      WHEN date_field::text ~ '^\d{4}-\d{2}-\d{2}$'
-      THEN to_date(date_field::text, 'YYYY-MM-DD')
-    END,
-    DATE '1900-01-01'
-  ),
-  CURRENT_DATE + INTERVAL '1 month'
-) AS dt_creation
+      WHEN RIGHT(DATE_FIELD, 2)::INT <= EXTRACT(
+        DAY FROM (LEFT(DATE_FIELD, 7) || '-01')::DATE + INTERVAL '1 month - 1 day'
+      )
+      THEN DATE_FIELD::DATE
+    END
+END AS DT_CREATION
 ```
 
 ### String to Integer
 ```sql
-CASE
-  WHEN nb_field ~ '^\d+$' THEN nb_field::int
-END AS nb_employees
+-- At most 9 digits always fit an INT
+CASE WHEN NB_FIELD ~ '^\d{1,9}$' THEN NB_FIELD::INT END AS NB_EMPLOYEES
 ```
 
-> **A FORMAT regex guards the shape, not the value.** A regex is necessary but
-> insufficient before a `::int` / `::date` / `::numeric` cast. A very long digit
-> string passes `^\d+$` but overflows on `::int` (PostgreSQL `22003`);
-> `^\d{4}-\d{2}-\d{2}$` accepts year `0000` and impossible calendar days
-> (e.g. Feb 31) that pass the regex but throw on `::date` (`22008`). A SINGLE bad
-> row ABORTS the whole batch and fails the flow — worst on a FULL refresh, where
-> every row is re-cast. Also guard the value RANGE / calendar validity, or return
-> NULL on invalid so a bad value becomes NULL instead of failing the flow, e.g.
-> `CASE WHEN d ~ '^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$' AND left(d,4) BETWEEN '1900' AND '2100' THEN d::date END`.
+An invalid or out-of-range value gives `NULL`.
+
+> **A regex on the format guards the shape, not the value.** One bad row aborts
+> the whole batch. See
+> [SQL Writing Rules](../sql/sql-conventions.md#3-guard-the-casts-of-text-values).
 
 ### Null Coalescing
 ```sql
-coalesce(code_field, '#') AS cd_category
+COALESCE(CODE_FIELD, '#') AS CD_CATEGORY
 ```
 
 ### JSON Field Extraction (from raw_data jsonb column)
 ```sql
-raw_data->'page'->>'slug' AS cd_slug
-, (raw_data->'page'->>'updated_at')::timestamp AS ts_source_updated_at
-, (raw_data->'page'->'metas'->>'title')::text AS ds_page_title
+RAW_DATA->'page'->>'slug' AS CD_SLUG
+, (RAW_DATA->'page'->>'updated_at')::TIMESTAMP AS TS_SRC_UPDATED_AT
+, (RAW_DATA->'page'->'metas'->>'title')::TEXT AS DS_PAGE_TITLE
 ```
 
 ## Nested Array Handling
@@ -124,10 +119,10 @@ array** carrying a `references` characterisation with `multi_value: true`
 towards the referential table:
 
 ```sql
-profile_genre AS ds_profile_genre_src,
-(SELECT jsonb_agg(btrim(g) ORDER BY btrim(g))
-   FROM unnest(string_to_array(profile_genre, ',')) AS g
-  WHERE btrim(g) <> '') AS ds_profile_genre
+PROFILE_GENRE AS DS_PROFILE_GENRES_SRC,
+(SELECT JSONB_AGG(BTRIM(G) ORDER BY BTRIM(G))
+   FROM UNNEST(STRING_TO_ARRAY(PROFILE_GENRE, ',')) AS G
+  WHERE BTRIM(G) <> '') AS DS_PROFILE_GENRES
 ```
 
 ### Metric arrays → dedicated refined table (grain explosion)
@@ -153,10 +148,6 @@ table at their natural granularity**:
   primary key with a GROUP BY against duplicate dimension entries inside a
   single payload array.
 
-Reference implementation: HLTB `individuality` + `platform_data` →
-`refined_video_games_hltb_game_platform_kpi` (nld-lakehouse-isis,
-`clh/acquisition/video_games`).
-
 Only genuinely unstructured, low-analytical-value nests may remain jsonb on the
 parent — document the reason in the structure field description.
 
@@ -165,12 +156,12 @@ parent — document the reason in the structure field description.
 Every refined SQL must include these 6 tracking columns at the end of the SELECT:
 
 ```sql
-, ts_src_extracted_at
-, ts_src_inserted_at
-, ts_src_updated_at
-, ts_updated_at AS ts_prv_layer_updated_at
-, CURRENT_TIMESTAMP AS ts_inserted_at
-, CURRENT_TIMESTAMP AS ts_updated_at
+, TS_SRC_EXTRACTED_AT
+, TS_SRC_INSERTED_AT
+, TS_SRC_UPDATED_AT
+, TS_UPDATED_AT AS TS_PRV_LAYER_UPDATED_AT
+, CURRENT_TIMESTAMP AS TS_INSERTED_AT
+, CURRENT_TIMESTAMP AS TS_UPDATED_AT
 ```
 
 These are provided by the `refined_standard_tracking` template in the structure YAML.

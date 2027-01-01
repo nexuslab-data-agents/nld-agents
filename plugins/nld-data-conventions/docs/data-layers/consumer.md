@@ -2,27 +2,22 @@
 
 ## Overview
 
-The **consumer layer** — also referred to as the **Platinum** layer or
-**Data Product** layer — is the topmost layer of the lakehouse. It serves data
+The **consumer layer** — also referred to as the **Platinum** layer — is the
+topmost layer of the lakehouse. It serves data
 to end consumers (BI tools, APIs, ML models, exports) by exposing
 dimension-style and datamart-style tables built on top of the business layer.
 
 ```
-Refined (acquisition)  →  Business (Gold)  →  Consumer (Platinum)
+Refined  →  Business (Gold)  →  Consumer (Platinum)
 ```
-
-Consumer products in this repository live under `<domain>/consumer/<product>/`
-and follow the layout the platform describes under "Data Consumer Product"
-(the `platform-guide-architecture` skill of the private `nld-data-platform`
-plugin; the layout itself is platform-specific and lives there, not here).
 
 ## Position in the Pipeline
 
-- **Inputs**: business tables exposed by upstream business products
+- **Inputs**: business tables
   (referenced via the `predecessors` section of each consumer flow YAML).
 - **Outputs**: dimension and datamart tables, plus their display views, ready
   for direct consumption by downstream tools.
-- **Implementation**: pure SQL flows (`assets/<sub_product>/flows/*.{sql,yaml}`).
+- **Implementation**: pure SQL flows (`assets/<ns>/flows/*.{sql,yaml}`).
   No Python code runs in the consumer layer.
 
 ## Table Naming
@@ -50,26 +45,29 @@ technical tables) follow the rules listed in
 
 ## Display Views
 
-Consumer products typically expose their tables through display views. The
+The consumer layer typically exposes its tables through display views. The
 view prefixes the underlying table name with `V_` (e.g.
 `V_DIM_FR_LEGAL_UNIT_ACTIVITY` for `DIM_FR_LEGAL_UNIT_ACTIVITY`); when it
 filters or derives from the data, a more specific name may be defined.
 
 ## Templates
 
-Consumer views use the `nld_standard_tracking` template (see
+Consumer tables and their display views use the `nld_standard_tracking` template (see
 [Structure Convention — Templates by Layer](../structure/structure-convention.md#templates-by-layer)).
 
 ## Files Required
 
 For each consumer entity:
 
-| File         | Path                                                       | Purpose             |
-|--------------|------------------------------------------------------------|---------------------|
-| Flow YAML    | `assets/<sub_product>/flows/v_<entity>.yaml`               | Flow configuration  |
-| SQL          | `assets/<sub_product>/flows/v_<entity>.sql`                | View / table SQL    |
-| Structure    | `assets/<sub_product>/structure/v_<entity>.yml`            | Table / view schema |
+| File           | Path                                                                            | Purpose                |
+|----------------|---------------------------------------------------------------------------------|------------------------|
+| Flow YAML      | `assets/<ns>/flows/dim_<entity>.yaml` or `dtm_<entity>.yaml`                    | Flow configuration     |
+| SQL            | `assets/<ns>/flows/dim_<entity>.sql` or `dtm_<entity>.sql`                      | Transformation SQL     |
+| Structure      | `assets/<ns>/structure/dim_<entity>.yml` or `dtm_<entity>.yml`                  | Table schema           |
+| View flow YAML | `assets/<ns>/flows/v_dim_<entity>.yaml` or `v_dtm_<entity>.yaml` *(optional)*   | Display view config    |
+| View SQL       | `assets/<ns>/flows/v_dim_<entity>.sql` or `v_dtm_<entity>.sql` *(optional)*     | Display view SQL       |
+| View structure | `assets/<ns>/structure/v_dim_<entity>.yml` or `v_dtm_<entity>.yml` *(optional)* | View schema, generated |
 
-> Paths assume the namespace-folder layout (`<sub_product>` declared with `folder: true`
+> Paths assume the namespace-folder layout (`<ns>` declared with `folder: true`
 > in `nld_project.yml`). A namespace without `folder: true` is stored type first, under
-> `assets/flows/<sub_product>/…` and `assets/structure/<sub_product>/…` instead.
+> `assets/flows/<ns>/…` and `assets/structure/<ns>/…` instead.

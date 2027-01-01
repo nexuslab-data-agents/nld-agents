@@ -69,7 +69,7 @@ raw_<prefix>_<entity>               (flat columns from source)
 
 ## Deduplicated Views
 
-Every raw table (both `raw_json_` and `raw_`) has a corresponding `v_*_latest` view created with the `DEDUPLICATED_SELECT` transformation:
+Every `raw_` table has a corresponding `v_raw_*_latest` view created with the `DEDUPLICATED_SELECT` transformation:
 
 | Table | View | Dedup Key |
 |-------|------|-----------|
@@ -77,7 +77,7 @@ Every raw table (both `raw_json_` and `raw_`) has a corresponding `v_*_latest` v
 
 > **Note**: `raw_json_` tables do not have a deduplicated view. The raw flatten flow reads directly from `raw_json_` and handles deduplication in the SQL or via the UPSERT write strategy on the `raw_` target.
 
-The view uses `ROW_NUMBER() OVER (PARTITION BY <key> ORDER BY ts_updated_at DESC)` with `WHERE fl_deleted = 0` to return only the most recent non-deleted version of each entity.
+The view uses `ROW_NUMBER() OVER (PARTITION BY <KEY> ORDER BY TS_UPDATED_AT DESC)` with a filter on the live rows (`FL_DELETED = 0` for a numeric flag, see [Types of `fl_deleted`](../field/field-characterisation.md#types-of-fl_deleted)) to return only the most recent non-deleted version of each entity.
 
 ## Data Flow Summary
 

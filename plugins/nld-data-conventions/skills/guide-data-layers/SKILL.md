@@ -1,23 +1,25 @@
 ---
 name: guide-data-layers
 description: >
-  NLD data layer architecture — raw (JSON staging, flattening, deduplication),
-  refinement (typed columns, semantic naming), business/Gold (joins, business
-  rules), and consumer/Platinum (datamarts, BI-ready tables). Covers layer
-  responsibilities, input/output conventions, and flow patterns.
+  NLD data layers and the processes between them — landing, raw (JSON staging,
+  flattening, deduplication), refinement (typed columns, semantic naming),
+  business/Gold (joins, business rules), and consumer/Platinum (datamarts,
+  BI-ready tables). Covers layer responsibilities, input/output conventions, and
+  flow patterns.
 user-invocable: false
 ---
 
 # Guide: Data Layers
 
-Reference for the NLD lakehouse data layer architecture — the four-layer
-pipeline from raw ingestion through to consumer-ready data products.
+Reference for the NLD data layers — the pipeline from the landing zone to
+consumer-ready tables.
 
 ## When to Use
 
 Activate this guide when the agent is:
 - Creating or modifying flows that move data between layers
-- Designing a new data product (acquisition, business, or consumer)
+- Designing the flows of a new source or dataset
+- Naming the process that moves data between two layers
 - Working with raw JSON staging (`raw_json_*`) or flattening flows
 - Creating refined structures from raw data
 - Building business or consumer layer tables/views
@@ -43,10 +45,38 @@ raw_*               (flat typed columns)
   ↓ v_raw_*_latest  (deduplicated view)
 refined_*           (clean, semantic naming)
   ↓
-business_*          (Gold — joins, business rules)
+r_* / f_* / m_*     (Gold — joins, business rules)
   ↓
-consumer_*          (Platinum — datamarts, BI-ready)
+dim_* / dtm_*       (Platinum — datamarts, BI-ready)
 ```
+
+### Layers
+
+| Layer         | Description                                               |
+|---------------|-----------------------------------------------------------|
+| **Landing**   | Temporary storage for raw data extracted from the source  |
+| **Raw**       | Complete raw data after ingestion                         |
+| **Refined**   | Cleaned, standardized, quality-checked                    |
+| **Business**  | Business logic applied                                    |
+| **Consumer**  | Ready for consumption                                     |
+
+### Processes
+
+| From Layer | To Layer  | Process Name       | Description                               |
+|------------|-----------|--------------------|-------------------------------------------|
+| Source     | Landing   | `extraction`       | Extract data from external sources        |
+| Source     | Raw       | `direct_ingestion` | Directly ingest data without landing      |
+| Landing    | Raw       | `ingestion`        | Move data from landing to raw             |
+| Raw        | Refined   | `refinement`       | Clean, standardize, and validate data     |
+| Refined    | Refined   | `refinement`       | Further refine already refined data       |
+| Refined    | Business  | `business`         | Apply business logic and transformations  |
+| Business   | Business  | `business`         | Further business transformations          |
+| Business   | Consumer  | `consumption`      | Prepare data for end-user consumption     |
+| Consumer   | Consumer  | `consumption`      | Further consumer-specific transformations |
+
+Process names are case-sensitive: use them exactly as listed, in flow
+definitions, lineage metadata and documentation. A transition that is not in
+this table needs an architecture review.
 
 ### Key Topics per Layer
 
@@ -57,7 +87,7 @@ deduplicated views, raw structure conventions.
 standard prefixes, proper SQL typing, primary key matching business key.
 
 **Business (Gold)** — consumes refined data, applies business rules, joins
-across data products, exposes business-meaningful entities.
+across sources, exposes business-meaningful entities.
 
 **Consumer (Platinum)** — topmost layer, serves BI tools/APIs/ML, builds
 dimension and datamart tables on top of business layer.
@@ -66,3 +96,4 @@ dimension and datamart tables on top of business layer.
 
 - For field naming conventions and characterisations, see `guide-field-conventions`.
 - For structure conventions and characterisations, see `guide-structure-conventions`.
+- For the SQL of the flows, see `guide-sql-conventions`.

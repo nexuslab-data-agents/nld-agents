@@ -58,16 +58,16 @@ Then ask Claude *"how do I make this flow incremental?"* and it routes to the ri
 
 ### `nld-data-conventions`
 
-**When to install:** you are naming new tables, columns, or layers in an NLD-style data lakehouse and want the project's agreed conventions instead of guessing.
+**When to install:** you are naming new tables, columns, or layers, or writing flow SQL, in an NLD-style data lakehouse and want the project's agreed conventions instead of guessing.
 
 **Example trigger:** *"What should I prefix this column with?"* → Claude consults `guide-field-conventions` and tells you the right prefix and shape.
 
 | Skill | What it does |
 |---|---|
-| `guide-data-lakehouse-architecture` | Repository structure, domain layout, single-product vs multi-domain |
-| `guide-data-layers` | raw / refinement / business / consumer layer responsibilities |
+| `guide-data-layers` | Layers, the processes between them, raw / refinement / business / consumer responsibilities |
 | `guide-field-conventions` | Column naming prefixes and field characterisations |
 | `guide-structure-conventions` | Structure characterisations, ordering rules, layer-specific templates |
+| `guide-sql-conventions` | SQL of the flows: no `*`, uppercase, guarded casts |
 
 ## What a skill invocation looks like
 

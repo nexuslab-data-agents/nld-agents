@@ -2,7 +2,7 @@
 
 ## Overview
 
-All columns in the refined, business, and consumer layers follow a semantic prefix convention that indicates the data type and purpose of the field. This ensures consistency across all data products and makes the data model self-documenting.
+All columns in the refined, business, and consumer layers follow a semantic prefix convention that indicates the data type and purpose of the field. This ensures consistency across all sources and layers and makes the data model self-documenting.
 
 ## Standard Prefixes
 
@@ -12,7 +12,7 @@ All columns in the refined, business, and consumer layers follow a semantic pref
 | `ds_` | Description / string | CHARACTER VARYING | Free-text fields, names, descriptions, addresses | `ds_company_name`, `ds_address`, `ds_page_title` |
 | `dt_` | Date | DATE | Date-only values (no time component) | `dt_creation`, `dt_last_modification` |
 | `ts_` | Timestamp | TIMESTAMP / TIMESTAMP WITH TIME ZONE | Date+time values | `ts_published_at`, `ts_last_login` |
-| `fl_` | Flag / boolean | BOOLEAN | Boolean flags, yes/no indicators | `fl_is_active`, `fl_has_offices`, `fl_deleted` |
+| `fl_` | Flag / boolean | BOOLEAN (except `fl_deleted`) | Boolean flags, yes/no indicators | `fl_is_active`, `fl_has_offices`, `fl_deleted` |
 | `nb_` | Count | INTEGER | Counts, quantities, whole numbers | `nb_employees`, `nb_jobs`, `nb_offices` |
 | `yr_` | Year | INTEGER | Year-only values | `yr_creation`, `yr_category` |
 | `id_` | Identifier | INTEGER / BIGINT | A purely **technical, numeric** identifier that means nothing to a human: a record's own id, or a foreign key to another record's id. Never a string. Named `id_<entity>` with **no** trailing `_id` and **no** `cd_` prefix | `id_igdb_platform`, `id_company`, `id_sector` |
@@ -74,10 +74,24 @@ In the refinement SQL, override the template defaults by selecting the source ti
 
 ```sql
 -- Map source creation timestamp to ts_src_inserted_at
-, to_timestamp(audit_date_creation / 1000) AS ts_src_inserted_at
+, TO_TIMESTAMP(AUDIT_DATE_CREATION / 1000) AS TS_SRC_INSERTED_AT
 -- Map source modification timestamp to ts_src_updated_at
-, to_timestamp(audit_date_modification / 1000) AS ts_src_updated_at
+, TO_TIMESTAMP(AUDIT_DATE_MODIFICATION / 1000) AS TS_SRC_UPDATED_AT
 ```
+
+#### Language of the business dictionary
+
+The dictionary follows the same translation boundary:
+
+| Vocabulary | Dictionary | Language |
+|---|---|---|
+| Refined layer and after | The root dictionary | English |
+| Raw layer of a source | The dictionary of the namespace of that source | The language of the source, with `en` `translations` |
+
+- The root dictionary stays in English: no raw vocabulary of a source in it.
+- Resolve a name in the dictionary **before** you write the structure
+  (`nld-core-usage:how-to-use-business-dictionary`).
+- A new term ships in the same pull request as the column that uses it.
 
 ### Business Layer
 - Same prefix convention as refined
@@ -95,7 +109,7 @@ In the refinement SQL, override the template defaults by selecting the source ti
 3. **Include entity context** when ambiguous: `cd_legal_unit_category` not `cd_category`
 4. **Use English** for all column names
 5. **Avoid abbreviations** unless widely understood (`tst` for timestamp, `src` for source)
-6. **Prefix determines the type** - a `cd_` field must always be CHARACTER VARYING, an `id_` field must always be numeric, a `fl_` must always be BOOLEAN
+6. **Prefix determines the type** - a `cd_` field must always be CHARACTER VARYING, an `id_` field must always be numeric, a `fl_` must always be BOOLEAN, except `fl_deleted` (see [Types of `fl_deleted`](field-characterisation.md#types-of-fl_deleted))
 7. **`id_` vs `cd_`** - a field is *never* both. See the rule below.
 8. **The full word of a prefix only goes with that prefix** - `cd_postal_code` is valid, `cd_street_number` is not. `ds_` is the exception: it may hold any word. See the rule below.
 

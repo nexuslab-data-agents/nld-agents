@@ -72,8 +72,8 @@ Structure characterisations are defined in the `characterisations:` section at t
 structure_type: TABLE
 connector_type: postgresql
 properties:
-  database: nld_demo_clh
-  schema: acquisition_opendata
+  database: nld_demo
+  schema: opendata
 templates:
   - raw_standard_tracking
   - raw_dlt_tracking
